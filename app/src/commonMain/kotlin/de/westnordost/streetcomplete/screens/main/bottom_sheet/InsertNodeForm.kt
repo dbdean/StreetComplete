@@ -17,10 +17,13 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
@@ -44,9 +47,10 @@ import de.westnordost.streetcomplete.data.osm.edits.waterway_crossing.findWaterw
 import de.westnordost.streetcomplete.data.osm.edits.waterway_crossing.WaterwayCrossing
 import de.westnordost.streetcomplete.data.osm.geometry.ElementGeometry
 import de.westnordost.streetcomplete.data.osm.geometry.ElementPointGeometry
+import de.westnordost.streetcomplete.data.osm.mapdata.BoundingBox
+import de.westnordost.streetcomplete.data.osm.mapdata.ElementKey
 import de.westnordost.streetcomplete.data.osm.mapdata.LatLon
 import de.westnordost.streetcomplete.data.osm.mapdata.MapDataWithGeometry
-import de.westnordost.streetcomplete.data.osm.mapdata.Way
 import de.westnordost.streetcomplete.data.preferences.Preferences
 import de.westnordost.streetcomplete.data.visiblequests.LevelFilter
 import de.westnordost.streetcomplete.resources.Res
@@ -70,8 +74,6 @@ import de.westnordost.streetcomplete.ui.ktx.toPx
 import de.westnordost.streetcomplete.util.countryboundaries.CountryBoundaries
 import de.westnordost.streetcomplete.util.math.PositionOnWay
 import de.westnordost.streetcomplete.util.math.VertexOfWay
-import de.westnordost.streetcomplete.util.math.contains
-import de.westnordost.streetcomplete.util.math.enclosingBoundingBox
 import de.westnordost.streetcomplete.util.math.affectedWayIds
 import de.westnordost.streetcomplete.util.math.buildInsertNodeSnapIndex
 import de.westnordost.streetcomplete.util.math.getInsertNodeTargets
@@ -106,14 +108,61 @@ fun InsertNodeForm(
     val metersPerDp = LocalMapMetersPerDp.current
     val maxDistanceToCrosshair = (metersPerDp * 24).dp.toPx().toDouble()
     val snapToVertexDistance = (metersPerDp * 12).dp.toPx().toDouble()
-    var mapDataBbox by remember { mutableStateOf(mapPosition.enclosingBoundingBox(100.0)) }
-    var mapData: MapDataWithGeometry by remember { mutableStateOf(mapDataSource.getMapDataWithGeometry(mapDataBbox)) }
-    LaunchedEffect(mapPosition) {
-        // reload mapData if necessary
-        if (mapDataBbox.contains(mapPosition)) return@LaunchedEffect
-        mapDataBbox = mapPosition.enclosingBoundingBox(100.0)
-        mapData = mapDataSource.getMapDataWithGeometry(mapDataBbox)
+    val snapReachMeters = maxOf(maxDistanceToCrosshair, snapToVertexDistance)
+    val levelSnapEpoch = remember(levelFilter.isEnabled, levelFilter.allowedLevel) {
+        levelFilter.isEnabled to levelFilter.allowedLevel
     }
+
+    var mapDataBbox by remember {
+        mutableStateOf(insertNodeSnapQueryBbox(mapPosition, snapReachMeters))
+    }
+    var mapData: MapDataWithGeometry by remember {
+        mutableStateOf(mapDataSource.getMapDataWithGeometry(mapDataBbox))
+    }
+    var mapDataRevision by remember { mutableIntStateOf(0) }
+    val mapDataBboxState = rememberUpdatedState(mapDataBbox)
+
+    var waterwayDataBbox by remember {
+        mutableStateOf(insertNodeWaterwayQueryBbox(mapPosition))
+    }
+    var waterwayData by remember {
+        mutableStateOf(mapDataSource.getMapDataWithGeometry(waterwayDataBbox))
+    }
+    var waterwayDataRevision by remember { mutableIntStateOf(0) }
+    val waterwayDataBboxState = rememberUpdatedState(waterwayDataBbox)
+
+    DisposableEffect(mapDataSource) {
+        val listener = object : MapDataWithEditsSource.Listener {
+            override fun onUpdated(updated: MapDataWithGeometry, deleted: Collection<ElementKey>) {
+                if (mapDataChangeTouchesBBox(mapDataBboxState.value, updated, deleted)) {
+                    mapDataRevision++
+                }
+                if (mapDataChangeTouchesBBox(waterwayDataBboxState.value, updated, deleted)) {
+                    waterwayDataRevision++
+                }
+            }
+
+            override fun onReplacedForBBox(bbox: BoundingBox, mapDataWithGeometry: MapDataWithGeometry) {
+                if (mapDataReplaceTouchesBBox(mapDataBboxState.value, bbox)) mapDataRevision++
+                if (mapDataReplaceTouchesBBox(waterwayDataBboxState.value, bbox)) waterwayDataRevision++
+            }
+
+            override fun onCleared() {
+                mapDataRevision++
+                waterwayDataRevision++
+            }
+        }
+        mapDataSource.addListener(listener)
+        onDispose { mapDataSource.removeListener(listener) }
+    }
+
+    LaunchedEffect(mapPosition, snapReachMeters, mapDataRevision) {
+        if (!insertNodeSnapQueryCovered(mapDataBbox, mapPosition, snapReachMeters)) {
+            mapDataBbox = insertNodeSnapQueryBbox(mapPosition, snapReachMeters)
+        }
+        mapData = withContext(Dispatchers.IO) { mapDataSource.getMapDataWithGeometry(mapDataBbox) }
+    }
+
     // all loaded ways with complete geometry (also those hidden by the level filter, so that shared
     // nodes and segments are recognized as such). Ways with incomplete geometry are skipped, but
     // then nothing is preselected so that this can't silently lead to choosing another way.
@@ -132,7 +181,7 @@ fun InsertNodeForm(
     val waysById = remember(ways) { ways.associate { it.first.id to it.first } }
     val snapIndex = remember(ways) { buildInsertNodeSnapIndex(ways) }
     NonPredictiveBackHandler { restoreBackgroundAndDismiss() }
-    val targets = remember(mapPosition, snapIndex, metersPerDp, hasIncompleteWays, maxDistanceToCrosshair, snapToVertexDistance) {
+    val targets = remember(mapPosition, snapIndex, levelSnapEpoch, metersPerDp, hasIncompleteWays, maxDistanceToCrosshair, snapToVertexDistance, mapDataRevision) {
         mapPosition.getInsertNodeTargets(
             ways = ways,
             isCandidate = { levelFilter.levelAllowed(it) },
@@ -147,24 +196,13 @@ fun InsertNodeForm(
     val highlightedWays = remember(positionOnWay, waysById) {
         positionOnWay?.affectedWayIds?.mapNotNull { waysById[it] }.orEmpty()
     }
-    // The existing node insertion query is node-based. A wider local query also finds waterways
-    // whose segment crosses here but whose endpoints are outside the 100 m insertion box.
-    var waterwayDataBbox by remember { mutableStateOf(mapPosition.enclosingBoundingBox(500.0)) }
-    var waterwayData by remember { mutableStateOf(mapDataSource.getMapDataWithGeometry(waterwayDataBbox)) }
     var crossing by remember { mutableStateOf<WaterwayCrossing?>(null) }
-    LaunchedEffect(mapPosition) {
-        val (bbox, data) = withContext(Dispatchers.IO) {
-            if (waterwayDataBbox.contains(mapPosition)) {
-                waterwayDataBbox to waterwayData
-            } else {
-                val newBbox = mapPosition.enclosingBoundingBox(500.0)
-                newBbox to mapDataSource.getMapDataWithGeometry(newBbox)
-            }
+    LaunchedEffect(mapPosition, waterwayDataRevision) {
+        if (!insertNodeWaterwayQueryCovered(waterwayDataBbox, mapPosition)) {
+            waterwayDataBbox = insertNodeWaterwayQueryBbox(mapPosition)
         }
-        if (bbox != waterwayDataBbox) {
-            waterwayDataBbox = bbox
-            waterwayData = data
-        }
+        val data = withContext(Dispatchers.IO) { mapDataSource.getMapDataWithGeometry(waterwayDataBbox) }
+        waterwayData = data
         crossing = withContext(Dispatchers.IO) {
             findWaterwayCrossings(data, mapPosition, 15.0).singleOrNull()
         }
