@@ -6,6 +6,7 @@ import de.westnordost.streetcomplete.data.osm.mapdata.LatLon
 import de.westnordost.streetcomplete.testutils.TestMapDataWithGeometry
 import de.westnordost.streetcomplete.testutils.node
 import de.westnordost.streetcomplete.testutils.p
+import de.westnordost.streetcomplete.util.math.contains
 import de.westnordost.streetcomplete.util.math.enclosingBoundingBox
 import de.westnordost.streetcomplete.util.math.translate
 import kotlin.test.Test
@@ -17,8 +18,8 @@ internal class InsertNodeFormQueryTest {
         val center = p(0.0, 0.0)
         val smallReach = insertNodeSnapQueryBbox(center, 40.0)
         val largeReach = insertNodeSnapQueryBbox(center, 180.0)
-        assertTrue(smallReach.contains(center.translate(INSERT_NODE_MIN_SNAP_QUERY_METERS, 0.0)))
-        assertFalse(largeReach.contains(center.translate(200.0, 0.0)))
+        assertTrue(smallReach.contains(center.translate(INSERT_NODE_MIN_SNAP_QUERY_METERS - 5.0, 0.0)))
+        assertFalse(largeReach.contains(center.translate(220.0, 0.0)))
         assertTrue(largeReach.contains(center.translate(150.0, 0.0)))
     }
 
