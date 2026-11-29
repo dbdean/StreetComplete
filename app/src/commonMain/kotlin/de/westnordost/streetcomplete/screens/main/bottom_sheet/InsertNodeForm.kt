@@ -1,13 +1,11 @@
 package de.westnordost.streetcomplete.screens.main.bottom_sheet
 
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Divider
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.RadioButton
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
@@ -32,7 +29,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import de.westnordost.streetcomplete.ui.common.NonPredictiveBackHandler
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import de.westnordost.osmfeatures.Feature
 import de.westnordost.osmfeatures.FeatureDictionary
@@ -56,12 +52,8 @@ import de.westnordost.streetcomplete.data.visiblequests.LevelFilter
 import de.westnordost.streetcomplete.resources.Res
 import de.westnordost.streetcomplete.resources.cancel
 import de.westnordost.streetcomplete.resources.crosshair
-import de.westnordost.streetcomplete.resources.insert_node_choose_target
 import de.westnordost.streetcomplete.resources.insert_node_select_way
-import de.westnordost.streetcomplete.resources.insert_node_target_existing_node
-import de.westnordost.streetcomplete.resources.insert_node_target_new_connection
 import de.westnordost.streetcomplete.resources.insert_node_target_shared_node_note
-import de.westnordost.streetcomplete.resources.insert_node_target_shared_segment
 import de.westnordost.streetcomplete.resources.waterway_crossing_edit
 import de.westnordost.streetcomplete.screens.main.map.getIcon
 import de.westnordost.streetcomplete.screens.main.map.getTitle
@@ -76,18 +68,12 @@ import de.westnordost.streetcomplete.ui.common.quest.Marker
 import de.westnordost.streetcomplete.ui.ktx.pxToDp
 import de.westnordost.streetcomplete.ui.ktx.toPx
 import de.westnordost.streetcomplete.util.countryboundaries.CountryBoundaries
-import de.westnordost.streetcomplete.util.getNameAndLocationLabel
-import de.westnordost.streetcomplete.util.math.PositionOnCrossingWaySegments
 import de.westnordost.streetcomplete.util.math.PositionOnWay
-import de.westnordost.streetcomplete.util.math.PositionOnWaySegment
-import de.westnordost.streetcomplete.util.math.PositionOnWaysSegment
 import de.westnordost.streetcomplete.util.math.VertexOfWay
 import de.westnordost.streetcomplete.util.math.contains
 import de.westnordost.streetcomplete.util.math.enclosingBoundingBox
 import de.westnordost.streetcomplete.util.math.affectedWayIds
 import de.westnordost.streetcomplete.util.math.getInsertNodeTargets
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.getSystemResourceEnvironment
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -119,18 +105,18 @@ fun InsertNodeForm(
     val metersPerDp = LocalMapMetersPerDp.current
     val maxDistanceToCrosshair = (metersPerDp * 24).dp.toPx().toDouble()
     val snapToVertexDistance = (metersPerDp * 12).dp.toPx().toDouble()
-    var mapDataBbox by remember { mutableStateOf(position.enclosingBoundingBox(100.0)) }
+    var mapDataBbox by remember { mutableStateOf(mapPosition.enclosingBoundingBox(100.0)) }
     var mapData: MapDataWithGeometry by remember { mutableStateOf(mapDataSource.getMapDataWithGeometry(mapDataBbox)) }
-    LaunchedEffect(position) {
+    LaunchedEffect(mapPosition) {
         // reload mapData if necessary
-        if (mapDataBbox.contains(position)) return@LaunchedEffect
-        mapDataBbox = position.enclosingBoundingBox(100.0)
+        if (mapDataBbox.contains(mapPosition)) return@LaunchedEffect
+        mapDataBbox = mapPosition.enclosingBoundingBox(100.0)
         mapData = mapDataSource.getMapDataWithGeometry(mapDataBbox)
     }
     // all loaded ways with complete geometry (also those hidden by the level filter, so that shared
     // nodes and segments are recognized as such). Ways with incomplete geometry are skipped, but
     // then nothing is preselected so that this can't silently lead to choosing another way.
-    val (ways, hasIncompleteWays) = remember(position, mapData) {
+    val (ways, hasIncompleteWays) = remember(mapPosition, mapData) {
         var incomplete = false
         val complete = mapData.ways.mapNotNull { way ->
             val positions = way.nodeIds.mapNotNull { mapData.getNode(it)?.position }
@@ -144,8 +130,8 @@ fun InsertNodeForm(
     }
     val waysById = remember(ways) { ways.associate { it.first.id to it.first } }
     NonPredictiveBackHandler { restoreBackgroundAndDismiss() }
-    val targets = remember(position, ways) {
-        position.getInsertNodeTargets(
+    val targets = remember(mapPosition, ways, metersPerDp, hasIncompleteWays, maxDistanceToCrosshair, snapToVertexDistance) {
+        mapPosition.getInsertNodeTargets(
             ways = ways,
             isCandidate = { levelFilter.levelAllowed(it) },
             maxDistance = maxDistanceToCrosshair,
@@ -154,21 +140,17 @@ fun InsertNodeForm(
             allowPreselection = !hasIncompleteWays,
         )
     }
-    // explicit selection survives target recomputation while the same candidate remains valid
-    var userSelected by remember { mutableStateOf<PositionOnWay?>(null) }
-    val positionOnWay = remember(userSelected, targets) {
-        userSelected?.takeIf { sel -> targets.candidates.any { it == sel } } ?: targets.preselected
-    }
+    val positionOnWay = remember(targets) { targets.preselected }
     val highlightedWays = remember(targets, positionOnWay) {
         val wayIds = positionOnWay?.affectedWayIds ?: targets.candidates.flatMap { it.affectedWayIds }
         wayIds.distinct().mapNotNull { waysById[it] }
     }
     // The existing node insertion query is node-based. A wider local query also finds waterways
     // whose segment crosses here but whose endpoints are outside the 100 m insertion box.
-    var crossing by remember(position) { mutableStateOf<WaterwayCrossing?>(null) }
-    LaunchedEffect(position) {
+    var crossing by remember(mapPosition) { mutableStateOf<WaterwayCrossing?>(null) }
+    LaunchedEffect(mapPosition) {
         crossing = withContext(Dispatchers.IO) {
-            findWaterwayCrossings(mapDataSource.getMapDataWithGeometry(position.enclosingBoundingBox(500.0)), position, 15.0).singleOrNull()
+            findWaterwayCrossings(mapDataSource.getMapDataWithGeometry(mapPosition.enclosingBoundingBox(500.0)), mapPosition, 15.0).singleOrNull()
         }
     }
     val selectedCrossing = crossing
@@ -196,7 +178,7 @@ fun InsertNodeForm(
     }
     var showFeatureSearch by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
-        val offset = LocalGetOffsetCallback.current?.invoke(positionOnWay?.position ?: position) ?: Offset(0f, 0f)
+        val offset = LocalGetOffsetCallback.current?.invoke(positionOnWay?.position ?: mapPosition) ?: Offset(0f, 0f)
         Icon(
             painter = painterResource(Res.drawable.crosshair),
             contentDescription = null,
@@ -212,33 +194,7 @@ fun InsertNodeForm(
         BottomSheetFormScaffold(
             onDismissRequest = restoreBackgroundAndDismiss,
             content = {
-                val featureDictionary: FeatureDictionary = koinInject()
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(6.dp)) {
-                    fun wayLabel(way: Way): String =
-                        runBlocking { getNameAndLocationLabel(getSystemResourceEnvironment(), LayoutDirection.Ltr, way, featureDictionary, false) }
-                            ?.text ?: "${way.type} ${way.id}"
-                    if (targets.candidates.size > 1 && positionOnWay == null) {
-                        Text(stringResource(Res.string.insert_node_choose_target))
-                    }
-                    targets.candidates.forEach { target ->
-                        val labels = target.affectedWayIds.mapNotNull { waysById[it] }.joinToString(", ") { wayLabel(it) }
-                        val text = when (target) {
-                            is VertexOfWay -> stringResource(Res.string.insert_node_target_existing_node, labels)
-                            is PositionOnWaySegment -> labels
-                            is PositionOnWaysSegment -> stringResource(Res.string.insert_node_target_shared_segment, labels)
-                            is PositionOnCrossingWaySegments -> stringResource(Res.string.insert_node_target_new_connection, labels)
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(selected = target == positionOnWay, onClick = { userSelected = target })
-                        ) {
-                            RadioButton(selected = target == positionOnWay, onClick = null)
-                            Text(text, Modifier.padding(start = 4.dp))
-                        }
-                    }
-                    Divider()
                     val selected = positionOnWay
                     val details = when {
                         selected == null -> stringResource(Res.string.insert_node_select_way)
@@ -255,7 +211,7 @@ fun InsertNodeForm(
                     if (crossing != null) {
                         TextButton(onClick = { editCrossing = true }) { Text(stringResource(Res.string.waterway_crossing_edit)) }
                     }
-                    Row {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton({ restoreBackgroundAndDismiss() }) { Text(stringResource(Res.string.cancel)) }
                         SwitchMapBackgroundButton()
                     }
@@ -269,15 +225,19 @@ fun InsertNodeForm(
         if (showFeatureSearch) {
             val countryBoundaries: CountryBoundaries = koinInject()
             val countryInfos: CountryInfos = koinInject()
-            val countryInfo = remember(position) { countryInfos.get(countryBoundaries, position) }
+            val countryInfo = remember(mapPosition) { countryInfos.get(countryBoundaries, mapPosition) }
             val defaultFeatureIds = recentFeatureIds(prefs, Prefs.INSERT_NODE_RECENT_FEATURE_IDS, listOf("amenity/post_box", "barrier/gate", "highway/crossing/unmarked", "highway/crossing/uncontrolled", "highway/traffic_signals", "barrier/bollard", "traffic_calming/table"))
             FeatureSearchDialog(
                 onDismissRequest = { showFeatureSearch = false },
                 onSelectedFeature = {
+                    val target = positionOnWay ?: run {
+                        showFeatureSearch = false
+                        return@FeatureSearchDialog
+                    }
                     if (prefs.getString(Prefs.THEME_BACKGROUND, "MAP") != initialBackground)
                         prefs.putString(Prefs.THEME_BACKGROUND, initialBackground)
                     addRecentFeatureId(prefs, Prefs.INSERT_NODE_RECENT_FEATURE_IDS, it.id)
-                    onSelectFeature(it, positionOnWay!!)
+                    onSelectFeature(it, target)
                 },
                 featureDictionary = featureDictionary,
                 geometryType = GeometryType.VERTEX,

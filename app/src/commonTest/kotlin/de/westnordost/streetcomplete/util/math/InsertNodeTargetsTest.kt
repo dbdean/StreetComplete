@@ -106,6 +106,16 @@ internal class InsertNodeTargetsTest {
 
     //region selection determines action and highlighted ways
 
+    @Test fun `moving crosshair from ambiguous to unambiguous selects one way`() {
+        addWay(1, mapOf("highway" to "footway"), 1L to LatLon(0.0, -0.001), 2L to LatLon(0.0, 0.001))
+        addWay(2, mapOf("highway" to "cycleway"), 3L to LatLon(0.00002, -0.001), 4L to LatLon(0.00002, 0.001))
+
+        assertNull(LatLon(0.00001, 0.0).targets().preselected)
+
+        val onFootway = assertIs<PositionOnWaySegment>(LatLon(0.0, 0.0).targets().preselected)
+        assertEquals(1L, onFootway.wayId)
+    }
+
     @Test fun `selecting way A creates the edit only for way A`() {
         addWay(1, mapOf("highway" to "footway"), 1L to LatLon(0.0, -0.001), 2L to LatLon(0.0, 0.001))
         addWay(2, mapOf("highway" to "cycleway"), 3L to LatLon(0.00002, -0.001), 4L to LatLon(0.00002, 0.001))
