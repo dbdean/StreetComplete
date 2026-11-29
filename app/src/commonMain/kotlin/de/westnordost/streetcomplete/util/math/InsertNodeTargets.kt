@@ -11,14 +11,35 @@ import de.westnordost.streetcomplete.data.osm.mapdata.Way
  *  - [PositionOnWaySegment]: a new node in exactly one way
  *  - [PositionOnWaysSegment]: a new node in a segment that several ways already share (same nodes),
  *    so inserting into all of them keeps the existing topology
- *  - [PositionOnCrossingWaySegments]: a new node that connects two so far unconnected ways. Only
- *    offered for explicit selection, never [preselected].
+ *
+ *  Crossing connections of unconnected ways are not computed here (never auto-selected).
  */
 data class InsertNodeTargets(
     val candidates: List<PositionOnWay>,
     /** candidate that is unambiguous enough to be selected without user interaction, or null */
     val preselected: PositionOnWay?,
 )
+
+/** Precomputed topology for loaded ways. Build once per [MapDataWithGeometry] load, reuse on every crosshair move. */
+data class InsertNodeSnapIndex(
+    val nodeToWayIds: Map<Long, Set<Long>>,
+    val segmentToWays: Map<Pair<Long, Long>, List<Pair<Way, List<LatLon>>>>,
+)
+
+fun buildInsertNodeSnapIndex(ways: Collection<Pair<Way, List<LatLon>>>): InsertNodeSnapIndex {
+    val nodeToWayIds = HashMap<Long, MutableSet<Long>>()
+    val segmentToWays = HashMap<Pair<Long, Long>, MutableList<Pair<Way, List<LatLon>>>>()
+    for ((way, positions) in ways) {
+        for (nodeId in way.nodeIds) {
+            nodeToWayIds.getOrPut(nodeId) { mutableSetOf() }.add(way.id)
+        }
+        for (i in 0 until positions.size - 1) {
+            val pair = orderedNodePair(way.nodeIds[i], way.nodeIds[i + 1])
+            segmentToWays.getOrPut(pair) { mutableListOf() }.add(way to positions)
+        }
+    }
+    return InsertNodeSnapIndex(nodeToWayIds, segmentToWays)
+}
 
 /** Returns the possible targets for "insert node into way" at this position.
  *
@@ -39,7 +60,13 @@ fun LatLon.getInsertNodeTargets(
     snapToVertexDistance: Double,
     ambiguityDistance: Double,
     allowPreselection: Boolean = true,
+    index: InsertNodeSnapIndex = buildInsertNodeSnapIndex(ways),
 ): InsertNodeTargets {
+    if (ways.isEmpty()) return InsertNodeTargets(emptyList(), null)
+
+    val nodeToWayIds = index.nodeToWayIds
+    val segmentToWays = index.segmentToWays
+
     // existing vertices nearby, one candidate per node
     val vertexDistance = minOf(maxDistance, snapToVertexDistance)
     val vertices = LinkedHashMap<Long, Pair<VertexOfWay, Double>>()
@@ -49,14 +76,14 @@ fun LatLon.getInsertNodeTargets(
             if (nodeId in vertices) continue
             val distance = distanceTo(positions[i])
             if (distance > vertexDistance) continue
-            val wayIds = ways.filter { nodeId in it.first.nodeIds }.map { it.first.id }.toSet()
+            val wayIds = nodeToWayIds.getValue(nodeId)
             vertices[nodeId] = VertexOfWay(wayIds, positions[i], nodeId) to distance
         }
     }
     val waysWithVertexCandidate = vertices.values.flatMap { it.first.wayIds }.toSet()
 
     // nearest segment of every other way
-    val nearestSegments = ArrayList<NearestSegment>()
+    val nearestSegments = ArrayList<NearestSegment>(ways.size)
     for ((way, positions) in ways) {
         if (!isCandidate(way) || way.id in waysWithVertexCandidate) continue
         var best: NearestSegment? = null
@@ -75,9 +102,9 @@ fun LatLon.getInsertNodeTargets(
         .groupBy { it.nodeIdPair }
         .values
         .map { group ->
-            val first = group.first()
+            val first = group.minBy { it.distance }
             val position = nearestPointOnArc(first.pos1, first.pos2)
-            val sharingWays = ways.filter { (way, _) -> way.containsSegment(first.nodeIdPair) }
+            val sharingWays = segmentToWays.getValue(first.nodeIdPair)
             val target: PositionOnWay = if (sharingWays.size <= 1) {
                 PositionOnWaySegment(first.way.id, position, first.pos1 to first.pos2)
             } else {
@@ -89,24 +116,6 @@ fun LatLon.getInsertNodeTargets(
             target to first.distance
         }
         .sortedBy { it.second }
-
-    // new connections between two so far unconnected single ways: offered, never preselected
-    val singleSegments = nearestSegments.filter { s -> segmentGroups.any { (t, _) -> t is PositionOnWaySegment && t.wayId == s.way.id } }
-    val crossings = ArrayList<PositionOnCrossingWaySegments>()
-    for (i in singleSegments.indices) {
-        for (j in i + 1 until singleSegments.size) {
-            val a = singleSegments[i]
-            val b = singleSegments[j]
-            if (a.nodeIdPair.first in b.nodeIdPair.toList() || a.nodeIdPair.second in b.nodeIdPair.toList()) continue
-            if (!mayOfferNewConnection(a.way, b.way)) continue
-            val intersection = intersectionOf(a.pos1, a.pos2, b.pos1, b.pos2) ?: continue
-            if (distanceTo(intersection) > maxDistance) continue
-            crossings.add(PositionOnCrossingWaySegments(intersection, listOf(
-                InsertIntoWayAt(a.way.id, a.pos1, a.pos2),
-                InsertIntoWayAt(b.way.id, b.pos1, b.pos2),
-            )))
-        }
-    }
 
     val sortedVertices = vertices.values.sortedBy { it.second }
     val preselected = if (!allowPreselection) {
@@ -125,7 +134,7 @@ fun LatLon.getInsertNodeTargets(
     }
 
     return InsertNodeTargets(
-        candidates = sortedVertices.map { it.first } + segmentGroups.map { it.first } + crossings,
+        candidates = sortedVertices.map { it.first } + segmentGroups.map { it.first },
         preselected = preselected,
     )
 }
@@ -138,15 +147,8 @@ val PositionOnWay.affectedWayIds: List<Long> get() = when (this) {
     is PositionOnCrossingWaySegments -> insertIntoWaysAt.map { it.wayId }
 }
 
-/** Whether a new connection of the two ways may be offered at all (still needs explicit selection):
- *  not if any of them is a bridge, tunnel or covered, or if they are on different layers/levels. */
-internal fun mayOfferNewConnection(a: Way, b: Way): Boolean =
-    a.isAtGround() && b.isAtGround()
-    && (a.tags["layer"] ?: "0") == (b.tags["layer"] ?: "0")
-    && a.tags["level"] == b.tags["level"]
-
-private fun Way.isAtGround(): Boolean =
-    listOf("bridge", "tunnel", "covered").none { key -> tags[key].let { it != null && it != "no" } }
+private fun orderedNodePair(a: Long, b: Long): Pair<Long, Long> =
+    if (a <= b) a to b else b to a
 
 private class NearestSegment(
     val way: Way,
@@ -156,22 +158,10 @@ private class NearestSegment(
     val distance: Double,
 ) {
     /** unordered pair of node ids of this segment */
-    val nodeIdPair: Pair<Long, Long> = way.nodeIds[index].let { a ->
-        val b = way.nodeIds[index + 1]
-        if (a <= b) a to b else b to a
-    }
+    val nodeIdPair: Pair<Long, Long> = orderedNodePair(way.nodeIds[index], way.nodeIds[index + 1])
 }
 
 private fun Way.indexOfSegment(nodeIdPair: Pair<Long, Long>): Int =
     (0 until nodeIds.size - 1).first { i ->
-        val a = nodeIds[i]
-        val b = nodeIds[i + 1]
-        (if (a <= b) a to b else b to a) == nodeIdPair
-    }
-
-private fun Way.containsSegment(nodeIdPair: Pair<Long, Long>): Boolean =
-    (0 until nodeIds.size - 1).any { i ->
-        val a = nodeIds[i]
-        val b = nodeIds[i + 1]
-        (if (a <= b) a to b else b to a) == nodeIdPair
+        orderedNodePair(nodeIds[i], nodeIds[i + 1]) == nodeIdPair
     }

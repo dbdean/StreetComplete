@@ -86,16 +86,22 @@ internal class InsertNodeTargetsTest {
         }
     }
 
-    @Test fun `at-grade crossing without shared node is only connected when explicitly selected`() {
+    @Test fun `at-grade crossing without shared node is not a snap target`() {
         addWay(1, mapOf("highway" to "residential"), 1L to LatLon(0.0, -0.001), 2L to LatLon(0.0, 0.001))
         addWay(2, mapOf("highway" to "footway"), 3L to LatLon(-0.001, 0.0), 4L to LatLon(0.001, 0.0))
 
         val targets = LatLon(0.00001, 0.00001).targets()
+        assertTrue(targets.candidates.none { it is PositionOnCrossingWaySegments })
+        assertNull(targets.preselected)
 
-        val crossing = targets.candidates.filterIsInstance<PositionOnCrossingWaySegments>().single()
-        assertTrue(targets.preselected !is PositionOnCrossingWaySegments)
-
-        // explicitly selected: one new node in both ways
+        // explicit crossing position still creates one new node in both ways (never via snap)
+        val crossing = PositionOnCrossingWaySegments(
+            LatLon(0.00001, 0.00001),
+            listOf(
+                de.westnordost.streetcomplete.data.osm.edits.create.InsertIntoWayAt(1, LatLon(0.0, -0.001), LatLon(0.0, 0.001)),
+                de.westnordost.streetcomplete.data.osm.edits.create.InsertIntoWayAt(2, LatLon(-0.001, 0.0), LatLon(0.001, 0.0)),
+            ),
+        )
         val updates = apply(createAction(crossing))
         val newNodeId = (updates.creations.single() as Node).id
         assertEquals(listOf(1L, newNodeId, 2L), updates.modifiedWay(1).nodeIds)

@@ -73,6 +73,7 @@ import de.westnordost.streetcomplete.util.math.VertexOfWay
 import de.westnordost.streetcomplete.util.math.contains
 import de.westnordost.streetcomplete.util.math.enclosingBoundingBox
 import de.westnordost.streetcomplete.util.math.affectedWayIds
+import de.westnordost.streetcomplete.util.math.buildInsertNodeSnapIndex
 import de.westnordost.streetcomplete.util.math.getInsertNodeTargets
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -116,7 +117,7 @@ fun InsertNodeForm(
     // all loaded ways with complete geometry (also those hidden by the level filter, so that shared
     // nodes and segments are recognized as such). Ways with incomplete geometry are skipped, but
     // then nothing is preselected so that this can't silently lead to choosing another way.
-    val (ways, hasIncompleteWays) = remember(mapPosition, mapData) {
+    val (ways, hasIncompleteWays) = remember(mapData) {
         var incomplete = false
         val complete = mapData.ways.mapNotNull { way ->
             val positions = way.nodeIds.mapNotNull { mapData.getNode(it)?.position }
@@ -129,8 +130,9 @@ fun InsertNodeForm(
         complete to incomplete
     }
     val waysById = remember(ways) { ways.associate { it.first.id to it.first } }
+    val snapIndex = remember(ways) { buildInsertNodeSnapIndex(ways) }
     NonPredictiveBackHandler { restoreBackgroundAndDismiss() }
-    val targets = remember(mapPosition, ways, metersPerDp, hasIncompleteWays, maxDistanceToCrosshair, snapToVertexDistance) {
+    val targets = remember(mapPosition, snapIndex, metersPerDp, hasIncompleteWays, maxDistanceToCrosshair, snapToVertexDistance) {
         mapPosition.getInsertNodeTargets(
             ways = ways,
             isCandidate = { levelFilter.levelAllowed(it) },
@@ -138,19 +140,33 @@ fun InsertNodeForm(
             snapToVertexDistance = snapToVertexDistance,
             ambiguityDistance = maxDistanceToCrosshair / 6,
             allowPreselection = !hasIncompleteWays,
+            index = snapIndex,
         )
     }
     val positionOnWay = remember(targets) { targets.preselected }
-    val highlightedWays = remember(targets, positionOnWay) {
-        val wayIds = positionOnWay?.affectedWayIds ?: targets.candidates.flatMap { it.affectedWayIds }
-        wayIds.distinct().mapNotNull { waysById[it] }
+    val highlightedWays = remember(positionOnWay, waysById) {
+        positionOnWay?.affectedWayIds?.mapNotNull { waysById[it] }.orEmpty()
     }
     // The existing node insertion query is node-based. A wider local query also finds waterways
     // whose segment crosses here but whose endpoints are outside the 100 m insertion box.
-    var crossing by remember(mapPosition) { mutableStateOf<WaterwayCrossing?>(null) }
+    var waterwayDataBbox by remember { mutableStateOf(mapPosition.enclosingBoundingBox(500.0)) }
+    var waterwayData by remember { mutableStateOf(mapDataSource.getMapDataWithGeometry(waterwayDataBbox)) }
+    var crossing by remember { mutableStateOf<WaterwayCrossing?>(null) }
     LaunchedEffect(mapPosition) {
+        val (bbox, data) = withContext(Dispatchers.IO) {
+            if (waterwayDataBbox.contains(mapPosition)) {
+                waterwayDataBbox to waterwayData
+            } else {
+                val newBbox = mapPosition.enclosingBoundingBox(500.0)
+                newBbox to mapDataSource.getMapDataWithGeometry(newBbox)
+            }
+        }
+        if (bbox != waterwayDataBbox) {
+            waterwayDataBbox = bbox
+            waterwayData = data
+        }
         crossing = withContext(Dispatchers.IO) {
-            findWaterwayCrossings(mapDataSource.getMapDataWithGeometry(mapPosition.enclosingBoundingBox(500.0)), mapPosition, 15.0).singleOrNull()
+            findWaterwayCrossings(data, mapPosition, 15.0).singleOrNull()
         }
     }
     val selectedCrossing = crossing
