@@ -114,16 +114,17 @@ fun InsertNodeForm(
     }
 
     var mapDataBbox by remember {
-        mutableStateOf(insertNodeSnapQueryBbox(mapPosition, snapReachMeters))
+        mutableStateOf(insertNodeSnapCacheBbox(mapPosition, snapReachMeters))
     }
     var mapData: MapDataWithGeometry by remember {
         mutableStateOf(mapDataSource.getMapDataWithGeometry(mapDataBbox))
     }
     var mapDataRevision by remember { mutableIntStateOf(0) }
+    var mapDataAppliedRevision by remember { mutableIntStateOf(-1) }
     val mapDataBboxState = rememberUpdatedState(mapDataBbox)
 
     var waterwayDataBbox by remember {
-        mutableStateOf(insertNodeWaterwayQueryBbox(mapPosition))
+        mutableStateOf(insertNodeWaterwayCacheBbox(mapPosition))
     }
     var waterwayData by remember {
         mutableStateOf(mapDataSource.getMapDataWithGeometry(waterwayDataBbox))
@@ -157,10 +158,12 @@ fun InsertNodeForm(
     }
 
     LaunchedEffect(mapPosition, snapReachMeters, mapDataRevision) {
+        val targetRevision = mapDataRevision
         if (!insertNodeSnapQueryCovered(mapDataBbox, mapPosition, snapReachMeters)) {
-            mapDataBbox = insertNodeSnapQueryBbox(mapPosition, snapReachMeters)
+            mapDataBbox = insertNodeSnapCacheBbox(mapPosition, snapReachMeters)
         }
         mapData = withContext(Dispatchers.IO) { mapDataSource.getMapDataWithGeometry(mapDataBbox) }
+        mapDataAppliedRevision = targetRevision
     }
 
     // all loaded ways with complete geometry (also those hidden by the level filter, so that shared
@@ -181,7 +184,8 @@ fun InsertNodeForm(
     val waysById = remember(ways) { ways.associate { it.first.id to it.first } }
     val snapIndex = remember(ways) { buildInsertNodeSnapIndex(ways) }
     NonPredictiveBackHandler { restoreBackgroundAndDismiss() }
-    val targets = remember(mapPosition, snapIndex, levelSnapEpoch, metersPerDp, hasIncompleteWays, maxDistanceToCrosshair, snapToVertexDistance, mapDataRevision) {
+    val snapDataReady = insertNodeSnapDataReady(mapDataRevision, mapDataAppliedRevision)
+    val targets = remember(mapPosition, snapIndex, levelSnapEpoch, metersPerDp, hasIncompleteWays, maxDistanceToCrosshair, snapToVertexDistance, mapDataAppliedRevision) {
         mapPosition.getInsertNodeTargets(
             ways = ways,
             isCandidate = { levelFilter.levelAllowed(it) },
@@ -192,14 +196,16 @@ fun InsertNodeForm(
             index = snapIndex,
         )
     }
-    val positionOnWay = remember(targets) { targets.preselected }
+    val positionOnWay = remember(targets, snapDataReady) {
+        if (snapDataReady) targets.preselected else null
+    }
     val highlightedWays = remember(positionOnWay, waysById) {
         positionOnWay?.affectedWayIds?.mapNotNull { waysById[it] }.orEmpty()
     }
     var crossing by remember { mutableStateOf<WaterwayCrossing?>(null) }
     LaunchedEffect(mapPosition, waterwayDataRevision) {
         if (!insertNodeWaterwayQueryCovered(waterwayDataBbox, mapPosition)) {
-            waterwayDataBbox = insertNodeWaterwayQueryBbox(mapPosition)
+            waterwayDataBbox = insertNodeWaterwayCacheBbox(mapPosition)
         }
         val data = withContext(Dispatchers.IO) { mapDataSource.getMapDataWithGeometry(waterwayDataBbox) }
         waterwayData = data

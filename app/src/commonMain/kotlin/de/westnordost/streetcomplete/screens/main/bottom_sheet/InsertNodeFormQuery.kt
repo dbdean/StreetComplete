@@ -7,6 +7,7 @@ import de.westnordost.streetcomplete.data.osm.mapdata.LatLon
 import de.westnordost.streetcomplete.util.math.contains
 import de.westnordost.streetcomplete.util.math.enclosingBoundingBox
 import de.westnordost.streetcomplete.util.math.intersect
+import de.westnordost.streetcomplete.util.math.enlargedBy
 import de.westnordost.streetcomplete.util.math.isCompletelyInside
 
 /** Minimum query radius around the crosshair (meters), also used before 7d327c6d. */
@@ -15,18 +16,35 @@ const val INSERT_NODE_MIN_SNAP_QUERY_METERS = 100.0
 /** Radius around crosshair to load ways for waterway-crossing detection (endpoints may sit outside the snap box). */
 const val INSERT_NODE_WATERWAY_QUERY_METERS = 500.0
 
-/** Bounding box that must be loaded so every way segment within [snapReachMeters] of [center] is available. */
+/** Extra margin on loaded map-data so small pans do not re-query while the crosshair stays inside the cache. */
+const val INSERT_NODE_SNAP_CACHE_RESERVE_METERS = 50.0
+
+/** Extra margin for the wider waterway query cache. */
+const val INSERT_NODE_WATERWAY_CACHE_RESERVE_METERS = 100.0
+
+/** Bounding box that must be covered for snap math (without cache reserve). */
 fun insertNodeSnapQueryBbox(center: LatLon, snapReachMeters: Double): BoundingBox =
     center.enclosingBoundingBox(maxOf(snapReachMeters, INSERT_NODE_MIN_SNAP_QUERY_METERS))
 
+/** Bounding box actually loaded for snap map data (larger than [insertNodeSnapQueryBbox]). */
+fun insertNodeSnapCacheBbox(center: LatLon, snapReachMeters: Double): BoundingBox =
+    insertNodeSnapQueryBbox(center, snapReachMeters).enlargedBy(INSERT_NODE_SNAP_CACHE_RESERVE_METERS)
+
 fun insertNodeWaterwayQueryBbox(center: LatLon): BoundingBox =
     center.enclosingBoundingBox(INSERT_NODE_WATERWAY_QUERY_METERS)
+
+fun insertNodeWaterwayCacheBbox(center: LatLon): BoundingBox =
+    insertNodeWaterwayQueryBbox(center).enlargedBy(INSERT_NODE_WATERWAY_CACHE_RESERVE_METERS)
 
 fun insertNodeSnapQueryCovered(loaded: BoundingBox, center: LatLon, snapReachMeters: Double): Boolean =
     insertNodeSnapQueryBbox(center, snapReachMeters).isCompletelyInside(loaded)
 
 fun insertNodeWaterwayQueryCovered(loaded: BoundingBox, center: LatLon): Boolean =
     insertNodeWaterwayQueryBbox(center).isCompletelyInside(loaded)
+
+/** Snap targets are valid only while loaded map data matches the latest invalidation generation. */
+fun insertNodeSnapDataReady(requestedRevision: Int, appliedRevision: Int): Boolean =
+    requestedRevision == appliedRevision
 
 /** Whether local map-data changes can affect insert-node snapping inside [loaded]. */
 fun mapDataChangeTouchesBBox(
