@@ -177,8 +177,6 @@ internal class InsertNodeTargetsTest {
         val vertex = assertIs<VertexOfWay>(targets.preselected)
         assertEquals(2L, vertex.nodeId)
         assertEquals(setOf(1L, 2L), vertex.affectedWayIds.toSet())
-        // no separate new node next to the shared one
-        assertTrue(targets.candidates.none { it is PositionOnWaySegment && it.wayId in setOf(1L, 2L) })
 
         val action = createInsertNodeAction(vertex, nodes.getValue(2), mapOf("barrier" to "kerb")) { listOf(1L, 2L) }
         val fromVertex = assertIs<CreateNodeFromVertexAction>(action)
@@ -206,6 +204,68 @@ internal class InsertNodeTargetsTest {
         val updates = apply(createAction(segment))
         val newNodeId = (updates.creations.single() as Node).id
         assertEquals(listOf(1L, 2L, 3L, 4L, newNodeId, 1L), updates.modifiedWay(1).nodeIds)
+    }
+
+    //endregion
+
+    //region T-junction and vertex/segment snap (regression)
+
+    @Test fun `service T into secondary with shared junction node preselects one vertex`() {
+        addWay(1, mapOf("highway" to "secondary"), 1L to LatLon(-0.0002, 0.0), 2L to LatLon(0.0, 0.0), 3L to LatLon(0.0002, 0.0))
+        addWay(2, mapOf("highway" to "service"), 4L to LatLon(0.0, -0.00015), 2L to LatLon(0.0, 0.0))
+
+        val targets = LatLon(0.0, 0.0).targets()
+
+        val vertex = assertIs<VertexOfWay>(targets.preselected)
+        assertEquals(2L, vertex.nodeId)
+        assertEquals(setOf(1L, 2L), vertex.affectedWayIds.toSet())
+        assertEquals(1, targets.candidates.filterIsInstance<VertexOfWay>().size)
+        val action = assertIs<CreateNodeFromVertexAction>(createInsertNodeAction(vertex, nodes.getValue(2), mapOf("highway" to "crossing")) { listOf(1L, 2L) })
+        assertEquals(listOf(1L, 2L), action.containingWayIds)
+        assertEquals(0, action.newElementsCount.nodes)
+    }
+
+    @Test fun `insert on service spur before T junction preselects service segment`() {
+        addWay(1, mapOf("highway" to "secondary"), 1L to LatLon(-0.0002, 0.0), 2L to LatLon(0.0, 0.0), 3L to LatLon(0.0002, 0.0))
+        addWay(2, mapOf("highway" to "service"), 4L to LatLon(0.0, -0.00015), 2L to LatLon(0.0, 0.0))
+
+        val targets = LatLon(0.0, -0.0001).targets()
+
+        val onService = assertIs<PositionOnWaySegment>(targets.preselected)
+        assertEquals(2L, onService.wayId)
+        val action = assertIs<CreateNodeAction>(createAction(onService))
+        assertEquals(2L, action.insertIntoWays.single().wayId)
+        val updates = apply(action)
+        val newNodeId = (updates.creations.single() as Node).id
+        assertEquals(listOf(4L, newNodeId, 2L), updates.modifiedWay(2).nodeIds)
+        assertEquals(listOf(1L, 2L, 3L), ways.getValue(1).nodeIds)
+    }
+
+    @Test fun `junction node used by several ways yields one vertex target`() {
+        addWay(1, mapOf("highway" to "secondary"), 1L to LatLon(-0.0001, 0.0), 2L to LatLon(0.0, 0.0))
+        addWay(2, mapOf("highway" to "service"), 3L to LatLon(0.0, -0.0001), 2L to LatLon(0.0, 0.0))
+        addWay(3, mapOf("highway" to "footway"), 2L to LatLon(0.0, 0.0), 4L to LatLon(0.0001, 0.0))
+
+        val targets = LatLon(0.0, 0.0).targets()
+
+        assertEquals(1, targets.candidates.size)
+        val vertex = assertIs<VertexOfWay>(targets.preselected)
+        assertEquals(2L, vertex.nodeId)
+        assertEquals(setOf(1L, 2L, 3L), vertex.wayIds)
+    }
+
+    @Test fun `coincident nodes with different ids stay topologically separate`() {
+        val junction = LatLon(0.0, 0.0)
+        addWay(1, mapOf("highway" to "service"), 10L to LatLon(0.0, -0.0001), 20L to junction)
+        addWay(2, mapOf("highway" to "secondary"), 30L to LatLon(-0.0001, 0.0), 40L to junction)
+
+        val targets = LatLon(0.000001, 0.000001).targets()
+
+        assertNull(targets.preselected)
+        assertEquals(2, targets.candidates.filterIsInstance<VertexOfWay>().size)
+        for (vertex in targets.candidates.filterIsInstance<VertexOfWay>()) {
+            assertEquals(1, vertex.wayIds.size)
+        }
     }
 
     //endregion
@@ -258,7 +318,7 @@ internal class InsertNodeTargetsTest {
         isCandidate = isCandidate,
         maxDistance = 10.0,
         snapToVertexDistance = 5.0,
-        ambiguityDistance = 10.0 / 6,
+        ambiguityDistance = 5.0 / 4,
         allowPreselection = allowPreselection,
     )
 

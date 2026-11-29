@@ -67,34 +67,46 @@ fun LatLon.getInsertNodeTargets(
     val nodeToWayIds = index.nodeToWayIds
     val segmentToWays = index.segmentToWays
 
-    // existing vertices nearby, one candidate per node
+    // Per way, prefer an existing vertex within [snapToVertexDistance] over inserting on a segment
+    // on that way (legacy SCEE behaviour). Only consider segments on ways whose nearest snap is
+    // not a vertex — avoids blocking the whole way when another vertex is merely nearby (T-junctions).
     val vertexDistance = minOf(maxDistance, snapToVertexDistance)
     val vertices = LinkedHashMap<Long, Pair<VertexOfWay, Double>>()
-    for ((way, positions) in ways) {
-        if (!isCandidate(way)) continue
-        for ((i, nodeId) in way.nodeIds.withIndex()) {
-            if (nodeId in vertices) continue
-            val distance = distanceTo(positions[i])
-            if (distance > vertexDistance) continue
-            val wayIds = nodeToWayIds.getValue(nodeId)
-            vertices[nodeId] = VertexOfWay(wayIds, positions[i], nodeId) to distance
-        }
-    }
-    val waysWithVertexCandidate = vertices.values.flatMap { it.first.wayIds }.toSet()
-
-    // nearest segment of every other way
     val nearestSegments = ArrayList<NearestSegment>(ways.size)
     for ((way, positions) in ways) {
-        if (!isCandidate(way) || way.id in waysWithVertexCandidate) continue
-        var best: NearestSegment? = null
+        if (!isCandidate(way)) continue
+        var bestSegment: NearestSegment? = null
         for (i in 0 until positions.size - 1) {
             val distance = distanceToArc(positions[i], positions[i + 1])
             if (distance > maxDistance) continue
-            if (best == null || distance < best.distance) {
-                best = NearestSegment(way, i, positions[i], positions[i + 1], distance)
+            if (bestSegment == null || distance < bestSegment.distance) {
+                bestSegment = NearestSegment(way, i, positions[i], positions[i + 1], distance)
             }
         }
-        if (best != null) nearestSegments.add(best)
+        var bestVertexNode: Long? = null
+        var bestVertexDist = Double.MAX_VALUE
+        var bestVertexPos: LatLon? = null
+        for ((i, nodeId) in way.nodeIds.withIndex()) {
+            val distance = distanceTo(positions[i])
+            if (distance > vertexDistance) continue
+            if (distance < bestVertexDist) {
+                bestVertexDist = distance
+                bestVertexNode = nodeId
+                bestVertexPos = positions[i]
+            }
+        }
+        val vertexWins = bestVertexNode != null &&
+            bestVertexDist <= (bestSegment?.distance ?: Double.MAX_VALUE)
+        if (vertexWins) {
+            val nodeId = bestVertexNode!!
+            val wayIds = nodeToWayIds.getValue(nodeId)
+            val existing = vertices[nodeId]
+            if (existing == null || bestVertexDist < existing.second) {
+                vertices[nodeId] = VertexOfWay(wayIds, bestVertexPos!!, nodeId) to bestVertexDist
+            }
+        } else if (bestSegment != null) {
+            nearestSegments.add(bestSegment)
+        }
     }
 
     // group by actually shared segments (same two nodes), never by mere geometric overlap
@@ -121,14 +133,16 @@ fun LatLon.getInsertNodeTargets(
     val preselected = if (!allowPreselection) {
         null
     } else if (sortedVertices.isNotEmpty()) {
+        // legacy SCEE: vertex within snap radius wins over segment targets, even if a segment is closer
         val (vertex, distance) = sortedVertices.first()
-        val otherVertexTooNear = sortedVertices.getOrNull(1)?.let { it.second - distance <= ambiguityDistance } ?: false
-        val segmentNearer = segmentGroups.any { it.second < distance }
-        if (otherVertexTooNear || segmentNearer) null else vertex
+        val ambiguous = sortedVertices.getOrNull(1)?.let { (other, otherDist) ->
+            other.nodeId != vertex.nodeId && otherDist - distance <= ambiguityDistance
+        } ?: false
+        if (ambiguous) null else vertex
     } else if (segmentGroups.isNotEmpty()) {
         val (segment, distance) = segmentGroups.first()
-        val otherTooNear = segmentGroups.getOrNull(1)?.let { it.second - distance <= ambiguityDistance } ?: false
-        if (otherTooNear) null else segment
+        val ambiguous = segmentGroups.getOrNull(1)?.let { it.second - distance <= ambiguityDistance } ?: false
+        if (ambiguous) null else segment
     } else {
         null
     }

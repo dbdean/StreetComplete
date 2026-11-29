@@ -191,7 +191,7 @@ fun InsertNodeForm(
             isCandidate = { levelFilter.levelAllowed(it) },
             maxDistance = maxDistanceToCrosshair,
             snapToVertexDistance = snapToVertexDistance,
-            ambiguityDistance = maxDistanceToCrosshair / 6,
+            ambiguityDistance = snapToVertexDistance / 4,
             allowPreselection = !hasIncompleteWays,
             index = snapIndex,
         )

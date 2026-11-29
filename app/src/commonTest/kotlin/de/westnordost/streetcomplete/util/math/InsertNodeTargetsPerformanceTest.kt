@@ -24,7 +24,7 @@ internal class InsertNodeTargetsPerformanceTest {
                         ways = small,
                         maxDistance = 10.0,
                         snapToVertexDistance = 5.0,
-                        ambiguityDistance = 10.0 / 6,
+                        ambiguityDistance = 5.0 / 4,
                         index = smallIndex,
                     )
                 }
@@ -38,7 +38,7 @@ internal class InsertNodeTargetsPerformanceTest {
                         ways = dense,
                         maxDistance = 10.0,
                         snapToVertexDistance = 5.0,
-                        ambiguityDistance = 10.0 / 6,
+                        ambiguityDistance = 5.0 / 4,
                         index = denseIndex,
                     )
                 }

@@ -26,7 +26,7 @@ internal class InsertNodeFormSnapTest {
             ways = ways,
             maxDistance = metersPerDp * 24,
             snapToVertexDistance = metersPerDp * 12,
-            ambiguityDistance = metersPerDp * 24 / 6,
+            ambiguityDistance = metersPerDp * 12 / 4,
             allowPreselection = true,
         )
 
