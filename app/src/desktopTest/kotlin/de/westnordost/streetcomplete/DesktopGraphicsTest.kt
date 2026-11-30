@@ -1,11 +1,10 @@
 package de.westnordost.streetcomplete
 
-import androidx.compose.runtime.AbstractApplier
-import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -16,9 +15,13 @@ import de.westnordost.streetcomplete.quests.crossing_markings.*
 import de.westnordost.streetcomplete.resources.*
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
+import org.junit.Rule
+import org.junit.Test
 import kotlin.test.*
 
+@OptIn(ExperimentalTestApi::class)
 class DesktopGraphicsTest {
+    @get:Rule val compose = createComposeRule()
     @Test fun `every selectable crossing resolves its existing drawable and generated vector`() = runBlocking<Unit> {
         for (marking in CrossingMarkings.entries.filter { it != CrossingMarkings.YES }) {
             assertEquals(marking.imageRes, Res.allDrawableResources[marking.drawableName])
@@ -36,19 +39,18 @@ class DesktopGraphicsTest {
         assertFailsWith<ClassNotFoundException> { Class.forName("android.graphics.drawable.Drawable") }
         for (marking in CrossingMarkings.entries.filter { it != CrossingMarkings.YES }) {
             repeat(2) {
-                val recomposer = Recomposer(coroutineContext)
-                val composition = Composition(EmptyApplier(), recomposer)
-                try {
-                    var painter: Painter? = null
-                    composition.setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { painter = crossingMarkingsPainter(marking) } }
-                    val pixels = render(assertNotNull(painter), 128).toPixelMap()
-                    assertTrue((0 until 128).any { x -> (0 until 128).any { y -> pixels[x, y].alpha > 0f } })
-                } finally { composition.dispose(); recomposer.cancel() }
+                var painter: Painter? = null
+                compose.setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { painter = crossingMarkingsPainter(marking) } }
+                compose.waitForIdle()
+                val pixels = render(assertNotNull(painter), 128).toPixelMap()
+                assertTrue((0 until 128).any { x -> (0 until 128).any { y -> pixels[x, y].alpha > 0f } })
             }
         }
     }
 
     @Test fun `bitmap painter preserves transparency alpha tint and repeatability`() {
+        compose.setContent { }
+        compose.waitForIdle()
         val bitmap = ImageBitmap(2, 2)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(2f, 2f)) {
             drawRect(Color.Blue, size = Size(1f, 2f))
@@ -71,13 +73,5 @@ class DesktopGraphicsTest {
             with(painter) { draw(this@draw.size, alpha, filter) }
         }
         return bitmap
-    }
-
-    private class EmptyApplier : AbstractApplier<Unit>(Unit) {
-        override fun insertBottomUp(index: Int, instance: Unit) {}
-        override fun insertTopDown(index: Int, instance: Unit) {}
-        override fun remove(index: Int, count: Int) {}
-        override fun move(from: Int, to: Int, count: Int) {}
-        override fun onClear() {}
     }
 }
