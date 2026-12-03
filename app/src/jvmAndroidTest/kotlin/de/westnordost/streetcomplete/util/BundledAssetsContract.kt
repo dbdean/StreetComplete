@@ -12,7 +12,7 @@ abstract class BundledAssetsContract {
     // Hashes of the LF-normalized content as stored in git; a Windows checkout may contain CRLF.
     private val hashes = mapOf(
         // SHA-256 of LF content (CR stripped); updated when brewerySuggestions.txt changes (e.g. #19).
-        "brewery/brewerySuggestions.txt" to "23479c39d6b872a304cf4f405b1de4edbafaa2dfb6062bc5d3ab6ba10813db98",
+        "brewery/brewerySuggestions.txt" to "cbea0f6dbd0238a8d74deaa5354b9fca5d44cc846dbf0d672a56d93eccc4ea0d",
         "cuisine/cuisineSuggestions.txt" to "4bad07ff52f04c2611274fb99a2f35880edaf8685b45351cc4b2f09f61a678df",
         "tag_editor/keySuggestionsForFeature.json" to "4859073c5e0d82f3360b905a872a1230d421ce4c9ad48e737c47aa84b9f4b0fb",
         "tag_editor/valueSuggestionsByKey.json" to "3744610492e8ad829ad0647f9aed0e5cd19b1eebd41c2eea01e7b8661a378d4b",
