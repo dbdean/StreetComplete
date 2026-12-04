@@ -11,6 +11,7 @@
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
   "automerge": false,
+  "configMigration": true,
   "dependencyDashboard": {
     "enabled": true
   },
