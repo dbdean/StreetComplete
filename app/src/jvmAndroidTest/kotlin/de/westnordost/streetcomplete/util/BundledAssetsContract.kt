@@ -13,7 +13,7 @@ abstract class BundledAssetsContract {
     private val hashes = mapOf(
         // SHA-256 of LF content (CR stripped); updated when brewerySuggestions.txt changes (e.g. #19).
         "brewery/brewerySuggestions.txt" to "cbea0f6dbd0238a8d74deaa5354b9fca5d44cc846dbf0d672a56d93eccc4ea0d",
-        "cuisine/cuisineSuggestions.txt" to "4bad07ff52f04c2611274fb99a2f35880edaf8685b45351cc4b2f09f61a678df",
+        "cuisine/cuisineSuggestions.txt" to "1bcbdef9985e5b5713b456abc656a15e7a786a3b68311555f44d053bd91690f1",
         "tag_editor/keySuggestionsForFeature.json" to "4859073c5e0d82f3360b905a872a1230d421ce4c9ad48e737c47aa84b9f4b0fb",
         "tag_editor/valueSuggestionsByKey.json" to "3744610492e8ad829ad0647f9aed0e5cd19b1eebd41c2eea01e7b8661a378d4b",
         "tree/osmGenus.txt" to "364ecbf5a506cefd8467a875e6d36a061274572c8109338800468fd96038ed6f",
