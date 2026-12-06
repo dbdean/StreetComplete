@@ -96,6 +96,7 @@ import de.westnordost.streetcomplete.data.preferences.Preferences
 import de.westnordost.streetcomplete.Prefs
 import de.westnordost.streetcomplete.data.download.ContinuousMapDownloadController
 import de.westnordost.streetcomplete.data.messages.Message
+import de.westnordost.streetcomplete.util.logs.Log
 import de.westnordost.streetcomplete.data.osmtracks.Trackpoint
 import de.westnordost.streetcomplete.resources.*
 import de.westnordost.streetcomplete.screens.MainNavViewModel
@@ -762,7 +763,16 @@ fun MainScreen(
                     onToggleShowStarsCurrentWeek = { viewModel.toggleShowingCurrentWeek() },
 
                     messagesCount = messagesCount,
-                    onClickMessages = { scope.launch { shownMessage = viewModel.popMessage() } },
+                    onClickMessages = {
+                        Log.i("MessagesDebug", "MainScreen.onClickMessages: messagesCount=$messagesCount shownMessage=$shownMessage")
+                        scope.launch {
+                            val popped = runCatching { viewModel.popMessage() }
+                                .onFailure { Log.e("MessagesDebug", "popMessage failed", it) }
+                                .getOrNull()
+                            Log.i("MessagesDebug", "MainScreen.popMessage returned=$popped")
+                            shownMessage = popped
+                        }
+                    },
 
                     overlays = overlays,
                     selectedOverlay = selectedOverlay,
@@ -1118,6 +1128,7 @@ fun MainScreen(
     }
 
     shownMessage?.let { message ->
+        Log.i("MessagesDebug", "Composing MessageDialog for $message")
         val questIcons = remember { viewModel.allQuestTypes.map { it.icon } }
         MessageDialog(
             message = message,

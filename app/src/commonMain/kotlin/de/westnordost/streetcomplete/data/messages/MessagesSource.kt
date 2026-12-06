@@ -18,6 +18,7 @@ import de.westnordost.streetcomplete.data.user.achievements.AchievementsSource
 import de.westnordost.streetcomplete.data.user.achievements.Link
 import de.westnordost.streetcomplete.resources.Res
 import de.westnordost.streetcomplete.util.Listeners
+import de.westnordost.streetcomplete.util.logs.Log
 
 /** This class is to access user messages, which are basically dialogs that pop up when
  *  clicking on the mail icon, such as "you have a new OSM message in your inbox" etc. */
@@ -131,11 +132,19 @@ class MessagesSource(
         if (showNewWeeklyOsm) messages++
         if (showCalendarEvents) messages += calendarEventsController.getUnreadCount()
         if (showNewAchievements) messages += newAchievements.size
+        Log.i(
+            "MessagesDebug",
+            "getNumberOfMessages=$messages (hint=$showQuestSelectionHint, unread=$showUnreadMessages, " +
+                "version=$showNewVersion[$lastVersion->${BuildConfig.VERSION_NAME}], weekly=$showNewWeeklyOsm, " +
+                "cal=$showCalendarEvents/${if (showCalendarEvents) calendarEventsController.getUnreadCount() else 0}, " +
+                "ach=${newAchievements.size})"
+        )
         return messages
     }
 
     suspend fun popNextMessage(): Message? {
         val disabled = prefs.disabledMessageTypes
+        Log.i("MessagesDebug", "popNextMessage start (disabled=$disabled)")
 
         if (Message.NewVersion::class !in disabled) {
             val lastVersion = prefs.lastChangelogVersion
@@ -196,6 +205,7 @@ class MessagesSource(
             }
         }
 
+        Log.i("MessagesDebug", "popNextMessage returning null")
         return null
     }
 
