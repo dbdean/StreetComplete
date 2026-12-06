@@ -754,6 +754,7 @@
     <string name="quest_is_sidepath_answer_sidewalk">Yes, this is a sidewalk</string>
     <string name="quest_is_sidepath_answer_parallel_path">Yes, this is a parallel path</string>
     <string name="quest_is_sidepath_answer_is_crossing">This is a crossing.</string>
+    <string name="quest_is_sidepath_answer_traffic_island">This is on a traffic island.</string>
     <string name="quest_is_sidepath_road_title">Which road does this path run along?</string>
     <string name="quest_is_sidepath_road_cant_say">Can’t say</string>
     <string name="quest_is_sidepath_road_loading">Looking for nearby roads…</string>

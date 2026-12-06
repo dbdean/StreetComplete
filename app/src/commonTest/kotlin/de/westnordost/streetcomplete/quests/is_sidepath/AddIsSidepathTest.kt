@@ -2,12 +2,14 @@ package de.westnordost.streetcomplete.quests.is_sidepath
 
 import de.westnordost.streetcomplete.Prefs
 import de.westnordost.streetcomplete.data.osm.edits.update_tags.StringMapEntryAdd
+import de.westnordost.streetcomplete.data.osm.geometry.ElementPointGeometry
 import de.westnordost.streetcomplete.data.osm.geometry.ElementPolylinesGeometry
 import de.westnordost.streetcomplete.osm.nowAsCheckDateString
 import de.westnordost.streetcomplete.quests.answerApplied
 import de.westnordost.streetcomplete.quests.answerAppliedTo
 import de.westnordost.streetcomplete.testutils.createMapData
 import de.westnordost.streetcomplete.testutils.mockPrefs3
+import de.westnordost.streetcomplete.testutils.node
 import de.westnordost.streetcomplete.testutils.p
 import de.westnordost.streetcomplete.testutils.way
 import de.westnordost.streetcomplete.util.math.translate
@@ -182,6 +184,33 @@ class AddIsSidepathTest {
             questType.answerAppliedTo(
                 IsSidepathAnswer.IsCrossing,
                 mapOf("highway" to "cycleway")
+            )
+        )
+    }
+
+    @Test fun `apply traffic island answer for footway`() {
+        assertEquals(
+            setOf(StringMapEntryAdd("footway", "traffic_island")),
+            questType.answerAppliedTo(
+                IsSidepathAnswer.IsTrafficIsland,
+                mapOf("highway" to "footway")
+            )
+        )
+    }
+
+    @Test fun `apply traffic island answer for cycleway and path`() {
+        assertEquals(
+            setOf(StringMapEntryAdd("cycleway", "traffic_island")),
+            questType.answerAppliedTo(
+                IsSidepathAnswer.IsTrafficIsland,
+                mapOf("highway" to "cycleway")
+            )
+        )
+        assertEquals(
+            setOf(StringMapEntryAdd("path", "traffic_island")),
+            questType.answerAppliedTo(
+                IsSidepathAnswer.IsTrafficIsland,
+                mapOf("highway" to "path")
             )
         )
     }
@@ -393,6 +422,83 @@ class AddIsSidepathTest {
                 )
             )
         )
+        assertEquals(
+            0,
+            applicableCount(
+                pathAndRoad(
+                    pathOffsetMeters = 5.0,
+                    pathTags = mapOf("highway" to "footway", "footway" to "traffic_island"),
+                )
+            )
+        )
+        assertEquals(
+            0,
+            applicableCount(
+                pathAndRoad(
+                    pathOffsetMeters = 5.0,
+                    pathTags = mapOf("highway" to "footway", "crossing" to "uncontrolled"),
+                )
+            )
+        )
+    }
+
+    @Test fun `not applicable to short crossing-like path crossing a road near a parallel street`() {
+        val crossRoadStart = p(0.0, 0.0)
+        val crossRoadEnd = crossRoadStart.translate(50.0, 0.0)
+        val parallelRoadStart = crossRoadStart.translate(25.0, 0.0).translate(8.0, 0.0)
+        val parallelRoadEnd = parallelRoadStart.translate(40.0, 90.0)
+
+        // 16m path crossing crossRoad (N-S) while running E-W parallel to parallelRoad
+        val pathStart = crossRoadStart.translate(25.0, 0.0).translate(8.0, 270.0)
+        val pathEnd = crossRoadStart.translate(25.0, 0.0).translate(8.0, 90.0)
+
+        val crossRoad = way(1, listOf(1, 2), mapOf("highway" to "residential"))
+        val parallelRoad = way(2, listOf(3, 4), mapOf("highway" to "residential"))
+        val path = way(3, listOf(5, 6), mapOf("highway" to "footway"))
+        val mapData = createMapData(mapOf(
+            crossRoad to ElementPolylinesGeometry(listOf(listOf(crossRoadStart, crossRoadEnd)), crossRoadStart),
+            parallelRoad to ElementPolylinesGeometry(listOf(listOf(parallelRoadStart, parallelRoadEnd)), parallelRoadStart),
+            path to ElementPolylinesGeometry(listOf(listOf(pathStart, pathEnd)), pathStart),
+        ))
+        assertEquals(0, questType.getApplicableElements(mapData).toList().size)
+    }
+
+    @Test fun `not applicable to short path with crossing node`() {
+        val roadStart = p(0.0, 0.0)
+        val roadEnd = roadStart.translate(50.0, 45.0)
+        val pathStart = roadStart.translate(5.0, 135.0)
+        val pathMid = pathStart.translate(10.0, 45.0)
+        val pathEnd = pathMid.translate(10.0, 45.0)
+
+        val road = way(1, listOf(1, 2), mapOf("highway" to "residential"))
+        val crossingNode = node(10, pathMid, mapOf("highway" to "crossing"))
+        val path = way(2, listOf(3, 10, 4), mapOf("highway" to "footway"))
+        val mapData = createMapData(mapOf(
+            road to ElementPolylinesGeometry(listOf(listOf(roadStart, roadEnd)), roadStart),
+            crossingNode to ElementPointGeometry(pathMid),
+            path to ElementPolylinesGeometry(listOf(listOf(pathStart, pathMid, pathEnd)), pathStart),
+        ))
+        assertEquals(0, questType.getApplicableElements(mapData).toList().size)
+    }
+
+    @Test fun `applicable to long parallel sidepath that crosses a side street`() {
+        val mainRoadStart = p(0.0, 0.0)
+        val mainRoadEnd = mainRoadStart.translate(80.0, 0.0)
+        val sideRoadStart = mainRoadStart.translate(40.0, 0.0).translate(15.0, 270.0)
+        val sideRoadEnd = mainRoadStart.translate(40.0, 0.0).translate(15.0, 90.0)
+
+        val pathStart = mainRoadStart.translate(5.0, 90.0)
+        val pathEnd = pathStart.translate(80.0, 0.0)
+
+        val mainRoad = way(1, listOf(1, 2), mapOf("highway" to "residential"))
+        val sideRoad = way(2, listOf(3, 4), mapOf("highway" to "residential"))
+        val path = way(3, listOf(5, 6), mapOf("highway" to "footway"))
+        val mapData = createMapData(mapOf(
+            mainRoad to ElementPolylinesGeometry(listOf(listOf(mainRoadStart, mainRoadEnd)), mainRoadStart),
+            sideRoad to ElementPolylinesGeometry(listOf(listOf(sideRoadStart, sideRoadEnd)), sideRoadStart),
+            path to ElementPolylinesGeometry(listOf(listOf(pathStart, pathEnd)), pathStart),
+        ))
+        assertEquals(1, questType.getApplicableElements(mapData).toList().size)
     }
 
     @Test fun `missing path geometry is not applicable and does not crash`() {

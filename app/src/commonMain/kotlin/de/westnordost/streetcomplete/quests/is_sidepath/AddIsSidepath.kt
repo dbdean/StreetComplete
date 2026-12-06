@@ -48,7 +48,8 @@ class AddIsSidepath : OsmElementQuestType<IsSidepathAnswer> {
             val geometry = mapData.getWayGeometry(path.id) ?: return@filter false
             when (path.tags["is_sidepath"]) {
                 "yes" -> isSidepathRoadMetadataCompletionEligible(path, geometry, mapData)
-                else -> hasNearbyAlignedRoad(geometry, mapData)
+                else -> !isCrossingLikePath(path, geometry, mapData) &&
+                    hasNearbyAlignedRoad(geometry, mapData)
             }
         }
 
@@ -107,13 +108,19 @@ class AddIsSidepath : OsmElementQuestType<IsSidepathAnswer> {
             IsSidepathAnswer.IsSidewalk ->
                 tags["footway"] = "sidewalk"
 
-            IsSidepathAnswer.IsCrossing -> {
-                when (tags["highway"]) {
-                    "cycleway" -> tags["cycleway"] = "crossing"
-                    "footway" -> tags["footway"] = "crossing"
-                    "path" -> tags["path"] = "crossing"
-                }
-            }
+            IsSidepathAnswer.IsCrossing ->
+                applyPathSubtag(tags, "crossing")
+
+            IsSidepathAnswer.IsTrafficIsland ->
+                applyPathSubtag(tags, "traffic_island")
         }
+    }
+}
+
+private fun applyPathSubtag(tags: Tags, value: String) {
+    when (tags["highway"]) {
+        "cycleway" -> tags["cycleway"] = value
+        "footway" -> tags["footway"] = value
+        "path" -> tags["path"] = value
     }
 }

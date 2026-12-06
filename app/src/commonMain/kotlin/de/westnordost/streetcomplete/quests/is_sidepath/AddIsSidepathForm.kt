@@ -1,5 +1,6 @@
 package de.westnordost.streetcomplete.quests.is_sidepath
 
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,11 +8,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import de.westnordost.streetcomplete.data.osm.geometry.ElementGeometry
 import de.westnordost.streetcomplete.data.osm.mapdata.Element
+import de.westnordost.streetcomplete.data.osm.osmquests.Action
 import de.westnordost.streetcomplete.data.osm.osmquests.Answer
 import de.westnordost.streetcomplete.data.osm.osmquests.QuestAction
 import de.westnordost.streetcomplete.resources.*
-import de.westnordost.streetcomplete.ui.common.quest.AnswerItem
-import de.westnordost.streetcomplete.ui.common.quest.QuestForm
+import de.westnordost.streetcomplete.ui.common.quest.RadioGroupQuestForm
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -34,32 +36,31 @@ fun AddIsSidepathForm(
     when (step) {
         IsSidepathFormStep.AskIfSidepath -> {
             val isFootway = element.tags["highway"] == "footway"
-            QuestForm(
-                on = on,
-                answers = listOfNotNull(
-                    if (isFootway) {
-                        AnswerItem(stringResource(Res.string.quest_is_sidepath_answer_sidewalk)) {
-                            on(Answer(IsSidepathAnswer.IsSidewalk))
+            val options = buildList {
+                if (isFootway) add(AskIfSidepathOption.Sidewalk)
+                add(AskIfSidepathOption.ParallelPath)
+                add(AskIfSidepathOption.No)
+                add(AskIfSidepathOption.Crossing)
+                add(AskIfSidepathOption.TrafficIsland)
+            }
+            RadioGroupQuestForm(
+                on = { action ->
+                    when (action) {
+                        is Answer -> when (action.value) {
+                            AskIfSidepathOption.Sidewalk -> on(Answer(IsSidepathAnswer.IsSidewalk))
+                            AskIfSidepathOption.ParallelPath -> step = IsSidepathFormStep.ChooseRoad
+                            AskIfSidepathOption.No -> on(Answer(IsSidepathAnswer.No))
+                            AskIfSidepathOption.Crossing -> on(Answer(IsSidepathAnswer.IsCrossing))
+                            AskIfSidepathOption.TrafficIsland -> on(Answer(IsSidepathAnswer.IsTrafficIsland))
                         }
-                    } else {
-                        null
-                    },
-                    AnswerItem(stringResource(Res.string.quest_is_sidepath_answer_parallel_path)) {
-                        step = IsSidepathFormStep.ChooseRoad
-                    },
-                    AnswerItem(stringResource(Res.string.quest_generic_hasFeature_no)) {
-                        on(Answer(IsSidepathAnswer.No))
-                    },
-                ),
-                otherAnswers = {
-                    listOf(
-                        AnswerItem(
-                            stringResource(Res.string.quest_is_sidepath_answer_is_crossing)
-                        ) {
-                            on(Answer(IsSidepathAnswer.IsCrossing))
-                        },
-                    )
-                }
+                        is Action -> on(action)
+                    }
+                },
+                items = options,
+                itemContent = { option ->
+                    Text(stringResource(option.labelRes))
+                },
+                submitOnSelection = true,
             )
         }
 
@@ -116,6 +117,14 @@ fun AddIsSidepathForm(
             )
         }
     }
+}
+
+private enum class AskIfSidepathOption(val labelRes: StringResource) {
+    Sidewalk(Res.string.quest_is_sidepath_answer_sidewalk),
+    ParallelPath(Res.string.quest_is_sidepath_answer_parallel_path),
+    No(Res.string.quest_generic_hasFeature_no),
+    Crossing(Res.string.quest_is_sidepath_answer_is_crossing),
+    TrafficIsland(Res.string.quest_is_sidepath_answer_traffic_island),
 }
 
 private enum class IsSidepathFormStep {

@@ -5,13 +5,17 @@ import de.westnordost.streetcomplete.data.osm.geometry.ElementPolylinesGeometry
 import de.westnordost.streetcomplete.data.osm.mapdata.Element
 import de.westnordost.streetcomplete.data.osm.mapdata.LatLon
 import de.westnordost.streetcomplete.data.osm.mapdata.MapDataWithGeometry
+import de.westnordost.streetcomplete.data.osm.mapdata.Way
 import de.westnordost.streetcomplete.osm.ALL_ROADS
 import de.westnordost.streetcomplete.osm.PEDESTRIAN_ONLY_ROADS
 import de.westnordost.streetcomplete.util.ktx.asSequenceOfPairs
+import de.westnordost.streetcomplete.util.math.distanceTo
 import de.westnordost.streetcomplete.util.math.distanceToArc
 import de.westnordost.streetcomplete.util.math.enlargedBy
 import de.westnordost.streetcomplete.util.math.initialBearingTo
 import de.westnordost.streetcomplete.util.math.intersect
+import de.westnordost.streetcomplete.util.math.intersectionOf
+import de.westnordost.streetcomplete.util.math.measuredLength
 import de.westnordost.streetcomplete.util.math.normalizeDegrees
 import kotlin.math.abs
 import kotlin.math.min
@@ -22,6 +26,7 @@ val SIDEPATH_ROADS: Set<String> = ALL_ROADS - PEDESTRIAN_ONLY_ROADS - setOf("ser
 
 const val MAX_SIDEPATH_DISTANCE_METERS = 20.0
 const val MAX_SIDEPATH_ALIGNMENT_DEGREES = 30.0
+const val MAX_CROSSING_LIKE_PATH_LENGTH_METERS = 40.0
 
 /** Extra padding for map-data queries so long roads with sparse nodes are still returned (#3797). */
 const val SIDEPATH_MAP_DATA_QUERY_PADDING_METERS = 100.0
@@ -113,6 +118,73 @@ private fun List<CandidateRoad>.deduplicateByAssociationIdentity(): List<Candida
         }
     }
     return result
+}
+
+/**
+ * Returns true if [path] is short and structurally resembles a road crossing (contains a crossing
+ * node or crosses through a motor-traffic road), so it should not be asked as a sidepath.
+ */
+internal fun isCrossingLikePath(
+    path: Way,
+    pathGeometry: ElementGeometry,
+    mapData: MapDataWithGeometry,
+    maxLengthMeters: Double = MAX_CROSSING_LIKE_PATH_LENGTH_METERS,
+): Boolean {
+    val pathPolylines = pathGeometry.eligiblePolylines()
+    if (pathPolylines.isEmpty()) return false
+    if (pathPolylines.sumOf { it.measuredLength() } > maxLengthMeters) return false
+
+    if (path.nodeIds.any { nodeId ->
+            val tags = mapData.getNode(nodeId)?.tags ?: return@any false
+            tags["highway"] == "crossing" || (tags["crossing"] != null && tags["crossing"] != "no")
+        }
+    ) {
+        return true
+    }
+
+    val interiorNodeIds = if (path.nodeIds.size >= 3) {
+        path.nodeIds.subList(1, path.nodeIds.size - 1).toSet()
+    } else {
+        emptySet()
+    }
+    val pathBounds = pathGeometry.bounds
+
+    for (road in mapData.ways) {
+        val highway = road.tags["highway"] ?: continue
+        if (highway !in SIDEPATH_ROADS) continue
+        if (interiorNodeIds.isNotEmpty() && road.nodeIds.any { it in interiorNodeIds }) {
+            return true
+        }
+        val roadGeometry = mapData.getWayGeometry(road.id) ?: continue
+        if (!pathBounds.intersect(roadGeometry.bounds)) continue
+        val roadPolylines = roadGeometry.eligiblePolylines()
+        if (roadPolylines.isEmpty()) continue
+        if (polylinesCrossThrough(pathPolylines, roadPolylines)) {
+            return true
+        }
+    }
+    return false
+}
+
+private fun polylinesCrossThrough(
+    paths: List<List<LatLon>>,
+    roads: List<List<LatLon>>,
+): Boolean {
+    for (path in paths) {
+        val pathStart = path.first()
+        val pathEnd = path.last()
+        for ((p0, p1) in path.asSequenceOfPairs()) {
+            for (road in roads) {
+                for ((r0, r1) in road.asSequenceOfPairs()) {
+                    val intersection = intersectionOf(p0, p1, r0, r1) ?: continue
+                    if (intersection.distanceTo(pathStart) > 0.5 && intersection.distanceTo(pathEnd) > 0.5) {
+                        return true
+                    }
+                }
+            }
+        }
+    }
+    return false
 }
 
 fun hasNearbyAlignedRoad(

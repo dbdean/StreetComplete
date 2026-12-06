@@ -17,18 +17,18 @@ private const val SIDEPATH_ELIGIBLE_PATH_SHAPE = """
       (
         (
           highway = cycleway
-          and cycleway !~ sidewalk|link|sidepath|crossing
+          and cycleway !~ sidewalk|link|sidepath|crossing|traffic_island
         )
         or
         (
           highway = footway
-          and footway !~ link|crossing
+          and footway !~ link|crossing|traffic_island
         )
         or
         (
           highway = path
           and (bicycle or foot)
-          and path !~ sidewalk|link|crossing|sidepath
+          and path !~ sidewalk|link|crossing|sidepath|traffic_island
         )
       )
 """
@@ -38,24 +38,29 @@ internal val ADD_IS_SIDEPATH_ELEMENT_FILTER = """
     ways with
       area != yes
       and ($FILTER_FOOT_OR_BICYCLE_ACCESSIBLE)
+      and !crossing
+      and !crossing:markings
+      and !crossing:signals
+      and !crossing:island
+      and !crossing_ref
       and (
         (
           !is_sidepath
           and (
             (
               highway = cycleway
-              and cycleway !~ sidewalk|link|sidepath|crossing
+              and cycleway !~ sidewalk|link|sidepath|crossing|traffic_island
             )
             or
             (
               highway = footway
-              and footway !~ sidewalk|link|crossing
+              and footway !~ sidewalk|link|crossing|traffic_island
             )
             or
             (
               highway = path
               and (bicycle or foot)
-              and path !~ sidewalk|link|crossing|sidepath
+              and path !~ sidewalk|link|crossing|sidepath|traffic_island
             )
           )
         )

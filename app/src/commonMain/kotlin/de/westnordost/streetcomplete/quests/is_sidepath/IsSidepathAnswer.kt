@@ -12,4 +12,5 @@ sealed interface IsSidepathAnswer {
     data object No : IsSidepathAnswer
     data object IsSidewalk : IsSidepathAnswer
     data object IsCrossing : IsSidepathAnswer
+    data object IsTrafficIsland : IsSidepathAnswer
 }
