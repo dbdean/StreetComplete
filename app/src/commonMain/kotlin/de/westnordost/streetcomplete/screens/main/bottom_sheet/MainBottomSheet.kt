@@ -84,6 +84,7 @@ fun MainBottomSheet(
     mapRotation: Float,
     mapTilt: Float,
     mapPosition: LatLon,
+    openFormPinPosition: LatLon = mapPosition,
     mapMetersPerDp: Double?,
     onSetMapMarkers: (Iterable<Marker>?) -> Unit,
     onSetMapOverlay: (MapOverlayContent?) -> Unit,
@@ -152,14 +153,14 @@ fun MainBottomSheet(
         is ShownBottomSheet.CreateOsmNote -> {
             CreateNoteForm(
                 onLeaveNote = { noteText, noteImagePaths, trackpoints, isGpx ->
-                    createNote(mapPosition, noteText, noteImagePaths, trackpoints, isGpx) {
-                        onSolved(Res.drawable.quest_create_note, mapPosition)
+                    createNote(openFormPinPosition, noteText, noteImagePaths, trackpoints, isGpx) {
+                        onSolved(Res.drawable.quest_create_note, openFormPinPosition)
                         onDismiss()
                     }
                 },
                 onDismiss = onDismissByUser,
                 trackpoints = shownBottomSheet.trackpoints,
-                position = mapPosition,
+                position = openFormPinPosition,
                 lastMapClick = lastMapClick,
                 modifier = modifier,
             )
@@ -363,7 +364,7 @@ fun MainBottomSheet(
         is ShownBottomSheet.AddPoi -> {
             AddPoiForm(
                 feature = shownBottomSheet.feature,
-                position = mapPosition,
+                position = openFormPinPosition,
                 onAdd = {
                     submitEditAfterLocalSave(
                         addNodeEdit,
