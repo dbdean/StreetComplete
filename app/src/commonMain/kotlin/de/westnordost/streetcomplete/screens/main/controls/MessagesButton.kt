@@ -7,6 +7,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import de.westnordost.streetcomplete.ui.common.MessagesIcon
+import de.westnordost.streetcomplete.util.logs.Log
 
 @Composable
 fun MessagesButton(
@@ -15,7 +16,10 @@ fun MessagesButton(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        MapButton(onClick = onClick) { MessagesIcon() }
+        MapButton(onClick = {
+            Log.i("MessagesDebug", "MessagesButton clicked (messagesCount=$messagesCount)")
+            onClick()
+        }) { MessagesIcon() }
         Box(Modifier.align(Alignment.TopEnd)) {
             NotificationBox {
                 Text(messagesCount.toString(), textAlign = TextAlign.Center)
