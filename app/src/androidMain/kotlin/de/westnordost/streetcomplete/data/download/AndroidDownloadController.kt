@@ -101,7 +101,7 @@ class DownloadWorker(
 
         fun createWorkRequest(bbox: BoundingBox, isUserInitiated: Boolean): OneTimeWorkRequest =
             OneTimeWorkRequestBuilder<DownloadWorker>()
-                .setExpedited(OutOfQuotaPolicy.DROP_WORK_REQUEST)
+                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .setInputData(workDataOf(
                     ARG_BBOX to Json.encodeToString(bbox),
                     ARG_IS_USER_INITIATED to isUserInitiated,
