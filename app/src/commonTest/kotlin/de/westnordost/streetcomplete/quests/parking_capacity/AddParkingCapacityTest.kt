@@ -83,4 +83,31 @@ class AddParkingCapacityTest {
     @Test fun `quest remains open without capacity`() {
         assertTrue(quest.isApplicableTo(way(tags = parkingTags)))
     }
+
+    @Test fun `applicable to paved parking`() {
+        assertTrue(quest.isApplicableTo(way(tags = parkingTags + mapOf("surface" to "asphalt"))))
+    }
+
+    @Test fun `not applicable to unpaved parking`() {
+        assertFalse(quest.isApplicableTo(way(tags = parkingTags + mapOf("surface" to "gravel"))))
+        assertFalse(quest.isApplicableTo(way(tags = parkingTags + mapOf("surface" to "unpaved"))))
+        assertFalse(quest.isApplicableTo(way(tags = parkingTags + mapOf("surface" to "dirt"))))
+    }
+
+    @Test fun `not applicable when markings is no`() {
+        assertFalse(quest.isApplicableTo(way(tags = parkingTags + mapOf("markings" to "no"))))
+    }
+
+    @Test fun `applicable when markings is yes`() {
+        assertTrue(quest.isApplicableTo(way(tags = parkingTags + mapOf("markings" to "yes"))))
+    }
+
+    @Test fun `no markings answer sets markings no and closes quest`() {
+        val changes = quest.answerAppliedTo(PARKING_NO_MARKINGS, parkingTags)
+        assertEquals(
+            setOf(StringMapEntryAdd("markings", "no")),
+            changes,
+        )
+        assertFalse(quest.isApplicableTo(way(tags = parkingTags + mapOf("markings" to "no"))))
+    }
 }
