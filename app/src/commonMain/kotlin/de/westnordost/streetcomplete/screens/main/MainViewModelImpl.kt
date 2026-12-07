@@ -38,6 +38,7 @@ import de.westnordost.streetcomplete.data.visiblequests.VisibleEditTypeSource
 import de.westnordost.streetcomplete.util.error_reporting.CrashReportHolder
 import de.westnordost.streetcomplete.util.getFakeCustomOverlays
 import de.westnordost.streetcomplete.util.error_reporting.ErrorReportBuilder
+import de.westnordost.streetcomplete.util.logs.Log
 import de.westnordost.streetcomplete.util.ktx.launch
 import de.westnordost.streetcomplete.util.ktx.toLatLon
 import de.westnordost.streetcomplete.util.ktx.toPosition
@@ -141,9 +142,14 @@ class MainViewModelImpl(
     /* messages */
 
     override val messagesCount: StateFlow<Int> = callbackFlow {
-        send(messagesSource.getNumberOfMessages())
+        val initial = messagesSource.getNumberOfMessages()
+        Log.i("MessagesDebug", "MainViewModel.messagesCount initial=$initial")
+        send(initial)
         val listener = object : MessagesSource.UpdateListener {
-            override fun onNumberOfMessagesUpdated(messageCount: Int) { trySend(messageCount) }
+            override fun onNumberOfMessagesUpdated(messageCount: Int) {
+                val result = trySend(messageCount)
+                Log.i("MessagesDebug", "MainViewModel.messagesCount trySend($messageCount) success=${result.isSuccess}")
+            }
         }
         messagesSource.addListener(listener)
         awaitClose { messagesSource.removeListener(listener) }
