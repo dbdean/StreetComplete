@@ -42,6 +42,8 @@ class ContinuousMapDownloadController(
     private var debounceJob: Job? = null
     private var hasInternet: Boolean = false
     private var isForeground: Boolean = false
+    private var lastZoom: Double = 0.0
+    private var lastBbox: BoundingBox? = null
 
     val isEnabled: Boolean get() = prefs.getBoolean(Prefs.CONTINUOUS_MAP_DOWNLOAD, false)
 
@@ -58,13 +60,25 @@ class ContinuousMapDownloadController(
         if (!foreground) {
             debounceJob?.cancel()
             debounceJob = null
+        } else {
+            val bbox = lastBbox
+            if (isEnabled && bbox != null) {
+                scheduleDownload(lastZoom, bbox)
+            }
         }
     }
 
     /** Call on every camera/viewport change. Debounces and may start one download. */
     fun onViewportChanged(zoom: Double, bbox: BoundingBox?) {
+        lastZoom = zoom
+        lastBbox = bbox
         debounceJob?.cancel()
         if (!isEnabled || !isForeground || bbox == null) return
+        scheduleDownload(zoom, bbox)
+    }
+
+    private fun scheduleDownload(zoom: Double, bbox: BoundingBox) {
+        debounceJob?.cancel()
         debounceJob = scope.launch {
             delay(DEBOUNCE_MS)
             tryDownload(zoom, bbox)
@@ -77,11 +91,12 @@ class ContinuousMapDownloadController(
     }
 
     private suspend fun tryDownload(zoom: Double, viewport: BoundingBox) {
+        val internet = hasInternet || activeNetworkConnection.snapshotCapabilities()?.hasInternet == true
         if (!shouldAttemptContinuousDownload(
                 enabled = isEnabled,
                 zoom = zoom,
                 minZoom = MIN_ZOOM,
-                hasInternet = hasInternet,
+                hasInternet = internet,
                 isDownloading = downloadProgressSource.isDownloadInProgress,
                 isForeground = isForeground,
             )

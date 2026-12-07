@@ -87,6 +87,7 @@ import io.github.vinceglb.filekit.readString
 import androidx.compose.material.TextButton
 import de.westnordost.streetcomplete.ui.common.feature.FeatureSearchDialog
 import de.westnordost.streetcomplete.ui.common.dialogs.AlertDialog
+import de.westnordost.streetcomplete.data.quest.AutoSyncer
 import de.westnordost.streetcomplete.data.quest.VisibleQuestsSource
 import de.westnordost.streetcomplete.data.routing.RoutingError
 import de.westnordost.streetcomplete.data.routing.isRoutingCoordinateValid
@@ -175,6 +176,7 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.extensions.inDegrees
+import org.maplibre.spatialk.units.extensions.meters
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 
@@ -244,6 +246,7 @@ fun MainScreen(
     val showOverlaySelector by viewModel.showOverlaySelector.collectAsState()
     val prefs: Preferences = koinInject()
     val continuousMapDownload: ContinuousMapDownloadController = koinInject()
+    val autoSyncer: AutoSyncer = koinInject()
     var gpxTrack by remember { mutableStateOf<List<LatLon>>(emptyList()) }
     var customGeoJson by remember { mutableStateOf<String?>(null) }
     val reversedQuestOrder by viewModel.reverseQuestOrder.collectAsState()
@@ -606,6 +609,10 @@ fun MainScreen(
                     location = measurement
                     routingLocationMark = event.measurementMark
                     locationState = LocationState.UPDATING
+                    val accuracy = measurement.horizontalAccuracy
+                    if (accuracy == null || accuracy < 300.meters) {
+                        autoSyncer.onLocationUpdate(measurement.position.toLatLon())
+                    }
                     tracks.addLocation(measurement)
                     launch {
                         cameraState.animateToPositionIfFollowing(

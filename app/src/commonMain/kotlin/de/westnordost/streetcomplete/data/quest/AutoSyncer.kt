@@ -16,7 +16,9 @@ import de.westnordost.streetcomplete.data.upload.UploadController
 import de.westnordost.streetcomplete.data.user.UserLoginSource
 import de.westnordost.streetcomplete.data.visiblequests.TeamModeQuestFilterSource
 import de.westnordost.streetcomplete.util.ktx.format
+import de.westnordost.streetcomplete.util.ktx.nowAsEpochMilliseconds
 import de.westnordost.streetcomplete.util.logs.Log
+import de.westnordost.streetcomplete.util.math.distanceTo
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -54,6 +56,7 @@ class AutoSyncer(
     private val networkCapabilities = MutableStateFlow<NetworkCapabilities?>(null)
 
     private var pos: LatLon? = null
+    private var lastLocationTriggerTime: Long = 0L
 
     // there are unsynced changes -> try uploading now
     private val unsyncedChangesListener = object : UnsyncedChangesCountSource.Listener {
@@ -125,8 +128,7 @@ class AutoSyncer(
                 if (locationEvent is LocationEvent.Update) {
                     val (position, accuracy) = locationEvent.measurement
                     if (accuracy == null || accuracy < 300.meters) {
-                        pos = LatLon(position.latitude, position.longitude)
-                        triggerAutoDownload()
+                        onLocationUpdate(LatLon(position.latitude, position.longitude), force = true)
                     }
                 }
             }
@@ -135,14 +137,40 @@ class AutoSyncer(
 
     /* ------------------------------------------------------------------------------------------ */
 
+    /**
+     * Notifies the auto-syncer of a fresh location fix (e.g. from the foreground UI's
+     * lifecycle-aware [LocationProvider]), ensuring auto-download still runs even if the
+     * application-scoped [LocationProvider] could not observe a runtime permission grant.
+     */
+    fun onLocationUpdate(pos: LatLon, force: Boolean = false) {
+        val now = nowAsEpochMilliseconds()
+        val prevPos = this.pos
+        if (!force &&
+            prevPos != null &&
+            prevPos.distanceTo(pos) < MIN_UPDATE_DISTANCE_METERS &&
+            now - lastLocationTriggerTime < MIN_UPDATE_INTERVAL_MS
+        ) {
+            return
+        }
+        this.pos = pos
+        lastLocationTriggerTime = now
+        triggerAutoDownload()
+    }
+
     private fun triggerAutoSync() {
         triggerAutoDownload()
         triggerAutoUpload()
     }
 
+    private fun currentNetworkCapabilities(): NetworkCapabilities? =
+        networkCapabilities.value ?: activeNetworkConnection.snapshotCapabilities()?.also {
+            networkCapabilities.value = it
+        }
+
     private fun triggerAutoDownload() {
         val pos = pos ?: return
-        if (networkCapabilities.value?.hasInternet != true) return
+        val capabilities = currentNetworkCapabilities()
+        if (capabilities?.hasInternet != true) return
         // SCEE: allow disabling auto-download via preference
         if (!prefs.getBoolean(Prefs.AUTO_DOWNLOAD, true)) return
         if (downloadProgressSource.isDownloadInProgress) return
@@ -151,7 +179,7 @@ class AutoSyncer(
 
         coroutineScope.launch {
             val downloadStrategy =
-                if (networkCapabilities.value?.isMetered == false) wifiDownloadStrategy
+                if (!capabilities.isMetered) wifiDownloadStrategy
                 else mobileDataDownloadStrategy
             val downloadBoundingBox = downloadStrategy.getDownloadBoundingBox(pos)
             if (downloadBoundingBox != null) {
@@ -184,5 +212,7 @@ class AutoSyncer(
 
     companion object {
         private const val TAG = "AutoSyncer"
+        private const val MIN_UPDATE_DISTANCE_METERS = 100.0
+        private const val MIN_UPDATE_INTERVAL_MS = 30_000L
     }
 }
