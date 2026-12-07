@@ -6,15 +6,21 @@ import de.westnordost.streetcomplete.data.osm.geometry.ElementGeometry
 import de.westnordost.streetcomplete.data.osm.mapdata.Element
 import de.westnordost.streetcomplete.data.osm.mapdata.MapDataWithGeometry
 import de.westnordost.streetcomplete.data.osm.mapdata.filter
+import de.westnordost.streetcomplete.data.osm.osmquests.Answer
 import de.westnordost.streetcomplete.data.osm.osmquests.OsmFilterQuestType
 import de.westnordost.streetcomplete.data.osm.osmquests.QuestAction
 import de.westnordost.streetcomplete.data.user.achievements.EditTypeAchievement.CAR
 import de.westnordost.streetcomplete.osm.Tags
+import de.westnordost.streetcomplete.osm.surface.UNPAVED_SURFACES
 import de.westnordost.streetcomplete.osm.updateWithCheckDate
 import de.westnordost.streetcomplete.resources.Res
 import de.westnordost.streetcomplete.resources.*
+import de.westnordost.streetcomplete.ui.common.quest.AnswerItem
 import de.westnordost.streetcomplete.ui.common.quest.CountInputQuestForm
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+internal const val PARKING_NO_MARKINGS = -2
 
 class AddParkingCapacity : OsmFilterQuestType<Int>() {
 
@@ -23,6 +29,8 @@ class AddParkingCapacity : OsmFilterQuestType<Int>() {
          amenity = parking
          and parking = surface
          and access !~ private|no
+         and surface !~ ${UNPAVED_SURFACES.joinToString("|")}
+         and markings != no
          and !capacity
     """
 
@@ -42,11 +50,22 @@ class AddParkingCapacity : OsmFilterQuestType<Int>() {
         CountInputQuestForm(
             on = on,
             icon = painterResource(Res.drawable.ic_car),
+            otherAnswers = {
+                listOf(
+                    AnswerItem(stringResource(Res.string.quest_parking_capacity_answer_no_markings)) {
+                        on(Answer(PARKING_NO_MARKINGS))
+                    }
+                )
+            },
             minimum = 0,
         )
     }
 
     override fun applyAnswerTo(answer: Int, tags: Tags, geometry: ElementGeometry, timestampEdited: Long) {
+        if (answer == PARKING_NO_MARKINGS) {
+            tags["markings"] = "no"
+            return
+        }
         require(answer >= 0) { "capacity must be a non-negative integer, got $answer" }
         tags.updateWithCheckDate("capacity", answer.toString())
     }

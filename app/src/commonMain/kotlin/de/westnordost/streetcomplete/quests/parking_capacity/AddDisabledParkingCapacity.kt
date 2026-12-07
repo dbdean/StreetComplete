@@ -11,6 +11,7 @@ import de.westnordost.streetcomplete.data.osm.osmquests.OsmFilterQuestType
 import de.westnordost.streetcomplete.data.osm.osmquests.QuestAction
 import de.westnordost.streetcomplete.data.user.achievements.EditTypeAchievement.WHEELCHAIR
 import de.westnordost.streetcomplete.osm.Tags
+import de.westnordost.streetcomplete.osm.surface.UNPAVED_SURFACES
 import de.westnordost.streetcomplete.resources.Res
 import de.westnordost.streetcomplete.resources.*
 import de.westnordost.streetcomplete.ui.common.quest.AnswerItem
@@ -24,6 +25,8 @@ class AddDisabledParkingCapacity : OsmFilterQuestType<Int>() {
         nodes, ways with
          amenity = parking
          and access !~ private|no
+         and surface !~ ${UNPAVED_SURFACES.joinToString("|")}
+         and markings != no
          and !capacity:disabled
     """
 
@@ -42,18 +45,30 @@ class AddDisabledParkingCapacity : OsmFilterQuestType<Int>() {
         CountInputQuestForm(
             on = on,
             icon = painterResource(Res.drawable.wheelchair_sign),
-            otherAnswers = { listOf(AnswerItem(stringResource(Res.string.quest_parking_capacity_disabled_answer_yes)) {
-                on(Answer(-1))
-            }) },
+            otherAnswers = {
+                listOf(
+                    AnswerItem(stringResource(Res.string.quest_parking_capacity_disabled_answer_yes)) {
+                        on(Answer(-1))
+                    },
+                    AnswerItem(stringResource(Res.string.quest_parking_capacity_answer_no_markings)) {
+                        on(Answer(PARKING_NO_MARKINGS))
+                    },
+                )
+            },
             minimum = 0,
         )
     }
 
     override fun applyAnswerTo(answer: Int, tags: Tags, geometry: ElementGeometry, timestampEdited: Long) {
-            tags["capacity:disabled"] = when (answer) {
-                 0 -> "no"
-                -1 -> "yes"
-                else -> answer.toString()
-            }
+        if (answer == PARKING_NO_MARKINGS) {
+            tags["markings"] = "no"
+            return
+        }
+        require(answer >= -1) { "disabled capacity must be >= -1, got $answer" }
+        tags["capacity:disabled"] = when (answer) {
+             0 -> "no"
+            -1 -> "yes"
+            else -> answer.toString()
+        }
     }
 }
