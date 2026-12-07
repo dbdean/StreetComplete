@@ -18,4 +18,5 @@
     <string name="quest_shelter_type_rock_shelter">Cave / rock overhang</string>
     <string name="quest_railwayPlatformRef_title">What platform number is here?</string>
     <string name="quest_piste_difficulty_title">What is the difficulty of this ski run?</string>
+    <string name="quest_is_sidepath_answer_sidewalk">Yes, this is a street footpath</string>
 </resources>
