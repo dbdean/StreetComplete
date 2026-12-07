@@ -210,6 +210,8 @@ class MessagesSource(
     }
 
     private fun onNumberOfMessagesUpdated() {
-        listeners.forEach { it.onNumberOfMessagesUpdated(getNumberOfMessages()) }
+        val count = getNumberOfMessages()
+        Log.i("MessagesDebug", "onNumberOfMessagesUpdated -> $count")
+        listeners.forEach { it.onNumberOfMessagesUpdated(count) }
     }
 }
