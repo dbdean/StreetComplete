@@ -1,8 +1,6 @@
 package de.westnordost.streetcomplete.quests.is_sidepath
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,9 +14,12 @@ import de.westnordost.streetcomplete.data.osm.osmquests.Action
 import de.westnordost.streetcomplete.data.osm.osmquests.Answer
 import de.westnordost.streetcomplete.data.osm.osmquests.QuestAction
 import de.westnordost.streetcomplete.resources.*
+import de.westnordost.streetcomplete.ui.common.item_select.ImageWithLabel
 import de.westnordost.streetcomplete.ui.common.quest.ItemSelectQuestForm
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -63,14 +64,13 @@ fun AddIsSidepathForm(
                 },
                 items = options,
                 itemContent = { option ->
-                    Text(
-                        text = stringResource(option.labelRes),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    ImageWithLabel(
+                        painter = painterResource(option.iconRes),
+                        label = stringResource(option.labelRes),
+                        modifier = Modifier.padding(4.dp),
                     )
                 },
-                itemsPerRow = 1,
+                itemsPerRow = 2,
                 submitOnSelection = true,
                 showSelectionHint = false,
             )
@@ -132,12 +132,15 @@ fun AddIsSidepathForm(
 }
 
 @Serializable
-private enum class AskIfSidepathOption(val labelRes: StringResource) {
-    Sidewalk(Res.string.quest_is_sidepath_answer_sidewalk),
-    ParallelPath(Res.string.quest_is_sidepath_answer_parallel_path),
-    No(Res.string.quest_generic_hasFeature_no),
-    Crossing(Res.string.quest_is_sidepath_answer_is_crossing),
-    TrafficIsland(Res.string.quest_is_sidepath_answer_traffic_island),
+private enum class AskIfSidepathOption(
+    val iconRes: DrawableResource,
+    val labelRes: StringResource,
+) {
+    Sidewalk(Res.drawable.sidepath_answer_sidewalk, Res.string.quest_is_sidepath_answer_sidewalk),
+    ParallelPath(Res.drawable.sidepath_answer_parallel_path, Res.string.quest_is_sidepath_answer_parallel_path),
+    No(Res.drawable.sidepath_answer_no, Res.string.quest_generic_hasFeature_no),
+    Crossing(Res.drawable.sidepath_answer_crossing, Res.string.quest_is_sidepath_answer_is_crossing),
+    TrafficIsland(Res.drawable.sidepath_answer_traffic_island, Res.string.quest_is_sidepath_answer_traffic_island),
 }
 
 private enum class IsSidepathFormStep {

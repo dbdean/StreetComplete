@@ -1,0 +1,34 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="112dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Park / woodland background -->
+    <path
+        android:pathData="M0,0h128v128h-128z"
+        android:fillColor="#7fae55" />
+    <!-- Winding independent path -->
+    <path
+        android:pathData="M18,142 C28,90 96,76 84,36 C78,18 96,-4 112,-14"
+        android:strokeWidth="22"
+        android:strokeColor="#a8a49c"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M18,142 C28,90 96,76 84,36 C78,18 96,-4 112,-14"
+        android:strokeWidth="18"
+        android:strokeColor="#d8d4cc"
+        android:fillColor="#00000000" />
+    <!-- Trees -->
+    <path
+        android:pathData="M28,34m-15,0a15,15 0,1 1,30 0a15,15 0,1 1,-30 0"
+        android:fillColor="#5c8a38" />
+    <path
+        android:pathData="M44,24m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0"
+        android:fillColor="#689840" />
+    <path
+        android:pathData="M100,92m-16,0a16,16 0,1 1,32 0a16,16 0,1 1,-32 0"
+        android:fillColor="#5c8a38" />
+    <path
+        android:pathData="M86,104m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0"
+        android:fillColor="#689840" />
+</vector>

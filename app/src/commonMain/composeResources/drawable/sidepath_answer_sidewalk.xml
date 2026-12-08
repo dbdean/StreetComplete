@@ -1,0 +1,35 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="112dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Grass background -->
+    <path
+        android:pathData="M0,0h128v128h-128z"
+        android:fillColor="#7fae55" />
+    <!-- Road -->
+    <path
+        android:pathData="M0,0h60v128h-60z"
+        android:fillColor="#666666" />
+    <!-- Road dashed centreline -->
+    <path
+        android:pathData="M24,8v18M24,42v18M24,76v18M24,110v14"
+        android:strokeWidth="4"
+        android:strokeColor="#e8e8e8" />
+    <!-- Kerb -->
+    <path
+        android:pathData="M60,0h6v128h-6z"
+        android:fillColor="#999999" />
+    <!-- Adjacent street footpath / sidewalk -->
+    <path
+        android:pathData="M66,0h30v128h-30z"
+        android:fillColor="#d8d4cc" />
+    <path
+        android:pathData="M96,0h3v128h-3z"
+        android:fillColor="#a8a49c" />
+    <!-- Paving joints -->
+    <path
+        android:pathData="M66,24h30M66,48h30M66,72h30M66,96h30M66,120h30"
+        android:strokeWidth="1.5"
+        android:strokeColor="#b8b4ac" />
+</vector>
