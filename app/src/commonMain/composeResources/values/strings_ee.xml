@@ -207,7 +207,7 @@
     <string name="quest_settings_max_steps_length">Maximum length of steps in meters for the quest to be shown</string>
     <string name="quest_settings_level_title">Show this quest for:</string>
     <string name="quest_settings_level_default">Shops &amp; similar in malls (default)</string>
-    <string name="quest_settings_level_more">Doctors and many more nodes inside multi-level buildings</string>
+    <string name="quest_settings_level_more">All places inside multi-level buildings</string>
     <string name="pref_quest_tree_genus_ui_mode">How should the tree genus/species quest be answered?</string>
     <string name="quest_settings_tree_genus_visual">Image-based selection</string>
     <string name="quest_settings_tree_genus_visual_description">Identify the tree genus from photos (default)</string>
