@@ -122,57 +122,49 @@ class AddLevel : OsmElementQuestType<String> {
         tags["level"] = answer
     }
 
-    // allows other buildings as long as they have more than one level
-    private val mallAndMoreFilter by lazy { """
+    // allows any building with more than one above-ground level, regardless of existing level tags
+    private val multiLevelBuildingFilter by lazy { """
         ways, relations with
-         shop = mall
-         or aeroway = terminal
-         or railway = station
-         or amenity = bus_station
-         or public_transport = station
-         or (building and building:levels > 1)
+          building
+          and building:levels > 1
+          and access !~ private|no
     """.toElementFilterExpression() }
 
     private val nodesWithoutLevelFilter by lazy { "nodes with !level".toElementFilterExpression() }
 
     private fun getApplicableElementsForMoreLevels(mapData: MapDataWithGeometry): Iterable<Element> {
-        // get geometry of all malls in the area
-        val geometries = mapData
-            .filter { mallAndMoreFilter.matches(it) }
+        val multiLevelBuildingGeometries = mapData
+            .filter(multiLevelBuildingFilter)
             .mapNotNull { mapData.getGeometry(it.type, it.id) as? ElementPolygonsGeometry }
-        if (geometries.isEmpty()) return emptyList()
+            .toList()
 
-        val doctors = mapData.filter(nodesWithoutLevelFilter).filter { it.isDoctorWithoutLevel() }
-        val result = mutableListOf<Element>()
-        doctors.forEach docs@{ doc ->
-            geometries.forEach { geometry ->
-                if (mapData.getGeometry(doc.type, doc.id)?.center?.isInMultipolygon(geometry.polygons) != true)
-                    return@forEach
-                result.add(doc)
-                return@docs
-            }
-        }
+        // also include malls/stations/etc. without building:levels > 1 if they already have multiple levels
+        val mallGeometries = mapData
+            .filter(buildingFilter)
+            .mapNotNull { mapData.getGeometry(it.type, it.id) as? ElementPolygonsGeometry }
+            .toList()
+        val multiLevelMallGeometries = getMultiLevelMallGeometries(mallGeometries, mapData)
 
-        val multiLevelMallGeometries = getMultiLevelMallGeometries(geometries, mapData)
-        if (multiLevelMallGeometries.isEmpty()) return result
+        val targetGeometries = multiLevelBuildingGeometries + multiLevelMallGeometries
+        if (targetGeometries.isEmpty()) return emptyList()
 
-        // now, return all shops that have no level tagged and are inside those multi-level malls
-        val shopsWithoutLevel = mapData
+        val placesWithoutLevel = mapData
             .filter(nodesWithoutLevelFilter)
-            .filter { it.isPlace() && !it.isDoctorWithoutLevel() }
+            .filter { it.isPlace() }
             .toMutableList()
-        if (shopsWithoutLevel.isEmpty()) return result
+        if (placesWithoutLevel.isEmpty()) return emptyList()
 
-        for (mallGeometry in multiLevelMallGeometries) {
-            val it = shopsWithoutLevel.iterator()
+        val result = mutableListOf<Element>()
+        for (geometry in targetGeometries) {
+            val it = placesWithoutLevel.iterator()
             while (it.hasNext()) {
-                val shop = it.next()
-                val pos = mapData.getGeometry(shop.type, shop.id)?.center ?: continue
-                if (!mallGeometry.bounds.contains(pos)) continue
-                if (!pos.isInMultipolygon(mallGeometry.polygons)) continue
+                val place = it.next()
+                val pos = mapData.getGeometry(place.type, place.id)?.center ?: continue
+                if (!geometry.bounds.contains(pos)) continue
+                if (!pos.isInMultipolygon(geometry.polygons)) continue
 
-                result.add(shop)
-                it.remove() // shop can only be in one mall
+                result.add(place)
+                it.remove()
             }
         }
         return result
@@ -195,14 +187,6 @@ class AddLevel : OsmElementQuestType<String> {
             Res.string.quest_settings_level_default,
             onDismissRequest
         )
-    }
-}
-
-private fun Element.isDoctorWithoutLevel() = !tags.containsKey("level") && when (tags["amenity"]) {
-    "doctors", "dentist" -> true
-    else -> when (tags["healthcare"]) {
-        "doctor", "dentist", "psychotherapist", "physiotherapist" -> true
-        else -> false
     }
 }
 

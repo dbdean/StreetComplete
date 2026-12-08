@@ -35,6 +35,33 @@ class AddLevelTest {
         ).toList())
     }
 
+    @Test fun `more levels selects any poi in multi-level building without existing level tags`() {
+        Prefs.preferences.putBoolean(PREF_MORE_LEVELS, true)
+        val building = way(10, NODES1, mapOf("building" to "yes", "building:levels" to "2"))
+        val shop = node(20, PC, mapOf("shop" to "bakery"))
+        val geometry = ElementPolygonsGeometry(POSITIONS1.polygons.map { it.reversed() }, PC)
+        val mapData = createMapData(mapOf(building to geometry, shop to ElementPointGeometry(PC)))
+        assertEquals(listOf(shop), questType.getApplicableElements(mapData).toList())
+    }
+
+    @Test fun `more levels ignores poi in single-level building`() {
+        Prefs.preferences.putBoolean(PREF_MORE_LEVELS, true)
+        val building = way(10, NODES1, mapOf("building" to "yes", "building:levels" to "1"))
+        val shop = node(20, PC, mapOf("shop" to "bakery"))
+        val geometry = ElementPolygonsGeometry(POSITIONS1.polygons.map { it.reversed() }, PC)
+        val mapData = createMapData(mapOf(building to geometry, shop to ElementPointGeometry(PC)))
+        assertEquals(emptyList(), questType.getApplicableElements(mapData).toList())
+    }
+
+    @Test fun `more levels ignores poi in private multi-level building`() {
+        Prefs.preferences.putBoolean(PREF_MORE_LEVELS, true)
+        val building = way(10, NODES1, mapOf("building" to "yes", "building:levels" to "3", "access" to "private"))
+        val shop = node(20, PC, mapOf("amenity" to "cafe"))
+        val geometry = ElementPolygonsGeometry(POSITIONS1.polygons.map { it.reversed() }, PC)
+        val mapData = createMapData(mapOf(building to geometry, shop to ElementPointGeometry(PC)))
+        assertEquals(emptyList(), questType.getApplicableElements(mapData).toList())
+    }
+
     @Test fun `does not create quest for shop`() {
         val mapData = createMapData(mapOf(shopWithoutLevel()))
         assertEquals(0, questType.getApplicableElements(mapData).toList().size)
