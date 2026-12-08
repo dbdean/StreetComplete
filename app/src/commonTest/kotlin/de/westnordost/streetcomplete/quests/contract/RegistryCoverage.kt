@@ -256,6 +256,7 @@ private val questsWithoutContract = setOf(
     "AddVendingMachineType",
     "AddViaFerrataScale",
     "AddWaterBottleFill",
+    "AddWaterDogBowl",
     "AddWaterwayCrossing",
     "AddWayLit",
     "AddWheelchairAccessBusiness",

@@ -348,6 +348,9 @@
     <!-- water bottle fill quest (#510) -->
     <string name="quest_waterBottleFill_title">Can a water bottle be filled here?</string>
 
+    <!-- water dog bowl quest -->
+    <string name="quest_waterDogBowl_title">Is there a bowl for dogs to drink from here?</string>
+
     <!-- bicycle in elevator quest (#5315) -->
     <string name="quest_elevatorBicycleAccess_title">Can bicycles be transported in this elevator?</string>
     <string name="quest_elevatorBicycleAccess_answer_private">This elevator is private</string>
