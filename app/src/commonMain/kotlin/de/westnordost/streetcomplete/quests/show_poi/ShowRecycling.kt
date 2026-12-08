@@ -69,6 +69,8 @@ class ShowRecycling : OsmFilterQuestType<Boolean>() {
         }
     }
 
+    override val hasFilterOnlyQuestSettings = false
+
     @Composable
     override fun QuestSettings(onDismissRequest: () -> Unit) {
         LabelOrElementSelectionDialog(this, prefs, onDismissRequest)

@@ -32,6 +32,8 @@ interface QuestType : EditType {
 
     val hasQuestSettings: Boolean get() = false
 
+    val hasFilterOnlyQuestSettings: Boolean get() = false
+
     @Composable fun QuestSettings(onDismissRequest: () -> Unit) {}
 
     /** color of the dot, which is used instead of a quest pin */

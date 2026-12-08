@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Button
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.material.TextField
@@ -297,30 +298,28 @@ private fun DiffButton(defaultText: String, getCurrentText: () -> String) {
     answerFalse: StringResource,
     onDismissRequest: () -> Unit
 ) {
+    val currentValue = prefs.getBoolean(key, default)
     InfoDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(stringResource(messageId)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    {
-                        if (default) prefs.remove(key) else prefs.putBoolean(key, true)
+                for ((value, labelId) in listOf(true to answerTrue, false to answerFalse)) {
+                    val onClick = {
+                        if (value == default) prefs.remove(key) else prefs.putBoolean(key, value)
                         OsmQuestController.reloadQuestTypes()
                         onDismissRequest()
-                    },
-                    Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(answerTrue), textAlign = TextAlign.Center)
-                }
-                Button(
-                    {
-                        if (!default) prefs.remove(key) else prefs.putBoolean(key, false)
-                        OsmQuestController.reloadQuestTypes()
-                        onDismissRequest()
-                    },
-                    Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(answerFalse), textAlign = TextAlign.Center)
+                    }
+                    val label = stringResource(labelId)
+                    if (currentValue == value) {
+                        Button(onClick, Modifier.fillMaxWidth()) {
+                            Text(label, textAlign = TextAlign.Center)
+                        }
+                    } else {
+                        OutlinedButton(onClick, Modifier.fillMaxWidth()) {
+                            Text(label, textAlign = TextAlign.Center)
+                        }
+                    }
                 }
             }
         }

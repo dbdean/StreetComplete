@@ -70,6 +70,8 @@ class ShowTrafficStuff : OsmFilterQuestType<Boolean>() {
             tags["traffic_calming"] = "table"
     }
 
+    override val hasFilterOnlyQuestSettings = false
+
     @Composable
     override fun QuestSettings(onDismissRequest: () -> Unit) {
         LabelOrElementSelectionDialog(this, prefs, onDismissRequest)

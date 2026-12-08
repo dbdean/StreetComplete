@@ -82,6 +82,7 @@ class AddBuildingLevels : OsmFilterQuestType<BuildingLevels>() {
     }
 
     override val hasQuestSettings = true
+    override val hasFilterOnlyQuestSettings = false
 
     @Composable override fun QuestSettings(onDismissRequest: () -> Unit) {
         var showElementSelection by remember { mutableStateOf(false) }

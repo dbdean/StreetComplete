@@ -88,14 +88,16 @@ fun QuestSelectionRow(
         }
         if (item.questType.hasQuestSettings) {
             var showQuestSettings by remember { mutableStateOf(false) }
+            val filterOnly = item.questType.hasFilterOnlyQuestSettings
             Icon(
-                painter = painterResource(Res.drawable.ic_settings_48),
+                painter = painterResource(if (filterOnly) Res.drawable.ic_filter_list_24 else Res.drawable.ic_settings_48),
                 contentDescription = null,
                 modifier = Modifier
                     .padding(start = 16.dp)
                     .size(48.dp)
                     .clickable { showQuestSettings = true }
                     .background(Brush.radialGradient(listOf(insideColor(item), Color.Transparent)), CircleShape)
+                    .let { if (filterOnly) it.padding(8.dp) else it }
                     .alpha(alpha),
             )
             if (showQuestSettings)

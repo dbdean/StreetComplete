@@ -79,6 +79,8 @@ class AddTreeGenus : OsmFilterQuestType<TreeAnswer>() {
         }
     }
 
+    override val hasFilterOnlyQuestSettings = false
+
     @Composable
     override fun QuestSettings(onDismissRequest: () -> Unit) {
         var showElementSelection by remember { mutableStateOf(false) }

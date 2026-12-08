@@ -29,6 +29,8 @@ abstract class OsmFilterQuestType<T> : OsmElementQuestType<T> {
 
     override val hasQuestSettings: Boolean = true
 
+    override val hasFilterOnlyQuestSettings: Boolean get() = true
+
     @Composable override fun QuestSettings(onDismissRequest: () -> Unit) {
         FullElementSelectionDialog(
             prefs,

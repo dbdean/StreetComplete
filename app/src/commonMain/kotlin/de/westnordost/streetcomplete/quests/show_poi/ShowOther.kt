@@ -72,6 +72,8 @@ class ShowOther : OsmFilterQuestType<Boolean>() {
 
     override fun applyAnswerTo(answer: Boolean, tags: Tags, geometry: ElementGeometry, timestampEdited: Long) {}
 
+    override val hasFilterOnlyQuestSettings = false
+
     @Composable
     override fun QuestSettings(onDismissRequest: () -> Unit) {
         LabelOrElementSelectionDialog(this, prefs, onDismissRequest)
