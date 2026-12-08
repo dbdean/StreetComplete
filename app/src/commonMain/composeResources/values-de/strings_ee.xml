@@ -620,6 +620,7 @@
     <string name="quest_valves_schrader">AV: Schrader / Autoventil</string>
     <string name="quest_valves_regina">RV: Regina / Italienisches Ventil</string>
     <string name="quest_waterBottleFill_title">Kann man hier eine Trinkflasche auffüllen?</string>
+    <string name="quest_waterDogBowl_title">Gibt es hier einen Wassernapf für Hunde?</string>
     <string name="quest_elevatorBicycleAccess_title">Kann man in diesem Aufzug ein Fahrrad transportieren?</string>
     <string name="quest_elevatorBicycleAccess_answer_private">Dieser Aufzug ist privat</string>
     <string name="quest_bicycleBypass_title">Können Fahrräder diese Verkehrsberuhigung seitlich umfahren?</string>
