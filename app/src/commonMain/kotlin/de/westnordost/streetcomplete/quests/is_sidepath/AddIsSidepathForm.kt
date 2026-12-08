@@ -1,18 +1,23 @@
 package de.westnordost.streetcomplete.quests.is_sidepath
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import de.westnordost.streetcomplete.data.osm.geometry.ElementGeometry
 import de.westnordost.streetcomplete.data.osm.mapdata.Element
 import de.westnordost.streetcomplete.data.osm.osmquests.Action
 import de.westnordost.streetcomplete.data.osm.osmquests.Answer
 import de.westnordost.streetcomplete.data.osm.osmquests.QuestAction
 import de.westnordost.streetcomplete.resources.*
-import de.westnordost.streetcomplete.ui.common.quest.RadioGroupQuestForm
+import de.westnordost.streetcomplete.ui.common.quest.ItemSelectQuestForm
+import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -43,7 +48,7 @@ fun AddIsSidepathForm(
                 add(AskIfSidepathOption.Crossing)
                 add(AskIfSidepathOption.TrafficIsland)
             }
-            RadioGroupQuestForm(
+            ItemSelectQuestForm(
                 on = { action ->
                     when (action) {
                         is Answer -> when (action.value) {
@@ -58,9 +63,16 @@ fun AddIsSidepathForm(
                 },
                 items = options,
                 itemContent = { option ->
-                    Text(stringResource(option.labelRes))
+                    Text(
+                        text = stringResource(option.labelRes),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
                 },
+                itemsPerRow = 1,
                 submitOnSelection = true,
+                showSelectionHint = false,
             )
         }
 
@@ -119,6 +131,7 @@ fun AddIsSidepathForm(
     }
 }
 
+@Serializable
 private enum class AskIfSidepathOption(val labelRes: StringResource) {
     Sidewalk(Res.string.quest_is_sidepath_answer_sidewalk),
     ParallelPath(Res.string.quest_is_sidepath_answer_parallel_path),
