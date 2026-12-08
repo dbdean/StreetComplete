@@ -1,0 +1,40 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="112dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Footpaths on both sides -->
+    <path
+        android:pathData="M0,0h128v128h-128z"
+        android:fillColor="#d8d4cc" />
+    <!-- Road -->
+    <path
+        android:pathData="M14,0h100v128h-100z"
+        android:fillColor="#666666" />
+    <!-- Outer kerbs -->
+    <path
+        android:pathData="M11,0h3v128h-3zM114,0h3v128h-3z"
+        android:fillColor="#999999" />
+    <!-- Crossing markings on left and right carriageways -->
+    <path
+        android:pathData="M20,52h24M20,76h24M84,52h24M84,76h24"
+        android:strokeWidth="4"
+        android:strokeColor="#ffffff" />
+    <!-- Raised traffic island (top and bottom halves around pedestrian cut-through) -->
+    <path
+        android:pathData="M52,18c0,-6 6,-10 12,-10s12,4 12,10v32h-24z"
+        android:fillColor="#999999" />
+    <path
+        android:pathData="M55,19c0,-4 4,-7 9,-7s9,3 9,7v28h-18z"
+        android:fillColor="#b8b4ac" />
+    <path
+        android:pathData="M52,78h24v32c0,6 -6,10 -12,10s-12,-4 -12,-10z"
+        android:fillColor="#999999" />
+    <path
+        android:pathData="M55,81h18v28c0,4 -4,7 -9,7s-9,-3 -9,-7z"
+        android:fillColor="#b8b4ac" />
+    <!-- Footpath through the traffic island -->
+    <path
+        android:pathData="M52,50h24v28h-24z"
+        android:fillColor="#d8d4cc" />
+</vector>

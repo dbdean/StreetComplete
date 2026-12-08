@@ -1,0 +1,40 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="112dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Grass / nature strip background -->
+    <path
+        android:pathData="M0,0h128v128h-128z"
+        android:fillColor="#7fae55" />
+    <!-- Road -->
+    <path
+        android:pathData="M0,0h46v128h-46z"
+        android:fillColor="#666666" />
+    <!-- Road dashed centreline -->
+    <path
+        android:pathData="M18,8v18M18,42v18M18,76v18M18,110v14"
+        android:strokeWidth="3.5"
+        android:strokeColor="#e8e8e8" />
+    <!-- Kerb -->
+    <path
+        android:pathData="M46,0h5v128h-5z"
+        android:fillColor="#999999" />
+    <!-- Separate parallel path across green verge -->
+    <path
+        android:pathData="M80,0h24v128h-24z"
+        android:fillColor="#d8d4cc" />
+    <path
+        android:pathData="M78,0h2v128h-2zM104,0h2v128h-2z"
+        android:fillColor="#a8a49c" />
+    <!-- Bushes/trees in nature strip -->
+    <path
+        android:pathData="M64,26m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0"
+        android:fillColor="#5c8a38" />
+    <path
+        android:pathData="M64,74m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0"
+        android:fillColor="#5c8a38" />
+    <path
+        android:pathData="M64,112m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0"
+        android:fillColor="#5c8a38" />
+</vector>

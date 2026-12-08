@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="112dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Footpaths on both sides -->
+    <path
+        android:pathData="M0,0h128v128h-128z"
+        android:fillColor="#d8d4cc" />
+    <!-- Road -->
+    <path
+        android:pathData="M24,0h80v128h-80z"
+        android:fillColor="#666666" />
+    <!-- Kerbs -->
+    <path
+        android:pathData="M20,0h4v128h-4zM104,0h4v128h-4z"
+        android:fillColor="#999999" />
+    <!-- Zebra crossing stripes -->
+    <path
+        android:pathData="M30,44h10v40h-10zM46,44h10v40h-10zM62,44h10v40h-10zM78,44h10v40h-10zM94,44h6v40h-6z"
+        android:fillColor="#ffffff" />
+</vector>
