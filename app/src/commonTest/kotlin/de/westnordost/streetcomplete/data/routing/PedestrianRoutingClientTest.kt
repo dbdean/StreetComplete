@@ -73,7 +73,7 @@ class PedestrianRoutingClientTest {
             assertTrue(request.url.encodedPath.endsWith("/route/v1/foot/13.3,52.5;13.4,52.6"))
             assertEquals("geojson", request.url.parameters["geometries"])
             assertEquals("full", request.url.parameters["overview"])
-            assertTrue(request.headers["User-Agent"]!!.contains("SCEE-mc-private-routing"))
+            assertTrue(request.headers["User-Agent"]!!.contains("SCEE-dd-private-routing"))
             respond(success)
         })
         try {

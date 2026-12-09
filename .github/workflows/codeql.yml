@@ -1,6 +1,6 @@
 name: CodeQL
 
-# Advanced Setup for java-kotlin on SCEE-mc (Kotlin Multiplatform + Android + Desktop).
+# Advanced Setup for java-kotlin on scee-dd (Kotlin Multiplatform + Android + Desktop).
 # Disables reliance on CodeQL Default Setup autobuild, which fails here because the
 # project requires JDK 25 (buildSrc toolchain) while GitHub's autobuild used Java 17.
 #
@@ -11,10 +11,10 @@ name: CodeQL
 on:
   push:
     branches:
-      - "SCEE-mc"
+      - "scee-dd"
   pull_request:
     branches:
-      - "SCEE-mc"
+      - "scee-dd"
   workflow_dispatch:
 
 permissions:

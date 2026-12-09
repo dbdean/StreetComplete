@@ -5,13 +5,13 @@ package de.westnordost.streetcomplete.data.user
  *
  * Defaults match the upstream SCEE / StreetComplete OAuth application (Desktop/iOS and any
  * non-Android code paths). The Android `androidApp` process overrides client id and callback
- * scheme at startup from [de.westnordost.streetcomplete.app.BuildConfig] so SCEE-mc uses
- * `sceemc://oauth` and its own OSM application.
+ * scheme at startup from [de.westnordost.streetcomplete.app.BuildConfig] so SCEE-dd uses
+ * `sceedd://oauth` and its own OSM application.
  *
  * Do not invent client IDs: register an application at
  * https://www.openstreetmap.org/oauth2/applications and set
- * `app.sceemc.oauth2ClientId` / `app.sceemc.oauth2ClientIdTest` in `~/.gradle/gradle.properties`
- * (or CI secrets). Redirect URI must be `sceemc://oauth`. Enable scopes
+ * `app.sceedd.oauth2ClientId` / `app.sceedd.oauth2ClientIdTest` in `~/.gradle/gradle.properties`
+ * (or CI secrets). Redirect URI must be `sceedd://oauth`. Enable scopes
  * `read_prefs`, `write_api`, `write_notes`, and `write_gpx`.
  */
 object OsmAuthConfig {
@@ -30,6 +30,6 @@ object OsmAuthConfig {
     var clientIdLive: String = DEFAULT_CLIENT_ID_LIVE
     var clientIdTest: String = DEFAULT_CLIENT_ID_TEST
     var callbackScheme: String = DEFAULT_CALLBACK_SCHEME
-    /** Scopes sent in the authorization request (SCEE and SCEE-mc use the same list). */
+    /** Scopes sent in the authorization request (SCEE and SCEE-dd use the same list). */
     var requestedScopes: List<String> = DEFAULT_REQUESTED_SCOPES
 }

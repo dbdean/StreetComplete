@@ -4,10 +4,10 @@ on:
   push:
     branches:
       - "master"
-      - "SCEE-mc"
+      - "scee-dd"
   pull_request:
     branches:
-      - "SCEE-mc"
+      - "scee-dd"
   workflow_dispatch:
 
 permissions:

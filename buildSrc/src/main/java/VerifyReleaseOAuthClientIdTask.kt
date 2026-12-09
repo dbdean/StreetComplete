@@ -46,7 +46,7 @@ object ReleaseOAuthClientIdVerifier {
         val embeddedId = match.groupValues[1].trim()
         require(embeddedId.isNotEmpty()) {
             "Release BuildConfig.OAUTH2_CLIENT_ID_LIVE is blank. " +
-                "Set app.sceemc.oauth2ClientId (gradle.properties / -P / CI secret) before assembleRelease."
+                "Set app.sceedd.oauth2ClientId (gradle.properties / -P / CI secret) before assembleRelease."
         }
         require(embeddedId.length >= 8) {
             "Release OAuth client id is too short to be a valid OSM client id"

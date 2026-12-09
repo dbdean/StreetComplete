@@ -3,7 +3,7 @@ name: Actionlint
 on:
   pull_request:
     branches:
-      - "SCEE-mc"
+      - "scee-dd"
     paths:
       - ".github/workflows/**"
       - ".github/scripts/dependency-snapshot-wait-lib.sh"
@@ -11,7 +11,7 @@ on:
       - ".github/scripts/wait-for-pr-dependency-snapshot.test.sh"
   push:
     branches:
-      - "SCEE-mc"
+      - "scee-dd"
     paths:
       - ".github/workflows/**"
       - ".github/scripts/dependency-snapshot-wait-lib.sh"

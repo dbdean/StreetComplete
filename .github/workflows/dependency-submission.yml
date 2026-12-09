@@ -3,20 +3,20 @@ name: Dependency submission
 # Submits the resolved Gradle dependency graph (all projects incl. buildSrc) to GitHub so that
 # Dependency review and Dependabot alerts can see Gradle/Kotlin dependencies. Nothing is built or tested.
 #
-# - push to SCEE-mc / manual run on SCEE-mc: graph is generated AND submitted (contents: write)
+# - push to scee-dd / manual run on scee-dd: graph is generated AND submitted (contents: write)
 # - pull_request: graph is only generated and uploaded as an artifact with a READ-ONLY token
 #   (PR code never runs with a write token, also for forks). The artifact is submitted by
 #   dependency-submission-pr.yml, which does not check out or execute any PR code.
 # The PR path filter must stay in sync with the regex in dependency-review.yml.
 
 on:
-  # No path filter on push: every SCEE-mc commit gets a snapshot, so a PR's base commit always has one.
+  # No path filter on push: every scee-dd commit gets a snapshot, so a PR's base commit always has one.
   push:
     branches:
-      - "SCEE-mc"
+      - "scee-dd"
   pull_request:
     branches:
-      - "SCEE-mc"
+      - "scee-dd"
     paths:
       - "gradle/libs.versions.toml"
       - "gradle/wrapper/**"
@@ -38,7 +38,7 @@ concurrency:
 jobs:
   submit:
     name: Submit dependency graph
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/SCEE-mc'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/scee-dd'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

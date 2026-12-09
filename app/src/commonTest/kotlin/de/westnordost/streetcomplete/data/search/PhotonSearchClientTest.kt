@@ -64,7 +64,7 @@ class PhotonSearchClientTest {
             assertEquals("de", request.url.parameters["lang"])
             assertNull(request.url.parameters["bbox"])
             assertNull(request.url.parameters["countrycode"])
-            assertTrue(request.headers["User-Agent"]!!.contains("SCEE-mc-Photon-search"))
+            assertTrue(request.headers["User-Agent"]!!.contains("SCEE-dd-Photon-search"))
             respond(collection(feature))
         })
         try {

@@ -1,18 +1,18 @@
 name: Dependency review
 
 # Checks dependency changes in PRs (incl. Renovate) against the GitHub Advisory Database.
-# Runs on EVERY PR against SCEE-mc so the check name is stable (usable as required check).
+# Runs on EVERY PR against scee-dd so the check name is stable (usable as required check).
 # - Actions/other manifest changes are reviewed immediately.
 # - If the PR touches Gradle dependency inputs, the review waits for dependency-submission.yml
 #   on the PR head, then for dependency-submission-pr.yml whose run-name embeds that submission
 #   run id (source-run-<id>). Compare API is checked only as a supplementary signal.
-# Base commits always have a snapshot (dependency-submission.yml runs on every push to SCEE-mc).
+# Base commits always have a snapshot (dependency-submission.yml runs on every push to scee-dd).
 # The regex below must stay in sync with the paths of dependency-submission.yml (pull_request).
 
 on:
   pull_request:
     branches:
-      - "SCEE-mc"
+      - "scee-dd"
 
 permissions:
   contents: read

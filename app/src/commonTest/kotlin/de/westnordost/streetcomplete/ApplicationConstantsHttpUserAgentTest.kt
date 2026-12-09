@@ -19,11 +19,11 @@ class ApplicationConstantsHttpUserAgentTest {
         ApplicationConstants.NAME = previousName
     }
 
-    @Test fun `HTTP user agent stays StreetComplete_ee when app name is SCEE-mc`() {
-        ApplicationConstants.NAME = "SCEE-mc"
+    @Test fun `HTTP user agent stays StreetComplete_ee when app name is SCEE-dd`() {
+        ApplicationConstants.NAME = "SCEE-dd"
 
-        assertEquals("SCEE-mc", ApplicationConstants.NAME)
-        assertTrue(ApplicationConstants.USER_AGENT.startsWith("SCEE-mc "))
+        assertEquals("SCEE-dd", ApplicationConstants.NAME)
+        assertTrue(ApplicationConstants.USER_AGENT.startsWith("SCEE-dd "))
         assertEquals("StreetComplete_ee", ApplicationConstants.HTTP_USER_AGENT_NAME)
         assertTrue(ApplicationConstants.HTTP_USER_AGENT.startsWith("StreetComplete_ee "))
         assertEquals(
@@ -34,8 +34,8 @@ class ApplicationConstantsHttpUserAgentTest {
     }
 
     @Test fun `changeset user agent follows NAME independently of HTTP user agent`() {
-        ApplicationConstants.NAME = "SCEE-mc"
-        assertEquals("SCEE-mc ${BuildConfig.VERSION_NAME}", ApplicationConstants.USER_AGENT)
+        ApplicationConstants.NAME = "SCEE-dd"
+        assertEquals("SCEE-dd ${BuildConfig.VERSION_NAME}", ApplicationConstants.USER_AGENT)
 
         ApplicationConstants.NAME = "StreetComplete_ee"
         assertEquals(ApplicationConstants.HTTP_USER_AGENT, ApplicationConstants.USER_AGENT)

@@ -10,8 +10,8 @@ plugins {
 fun oauthClientIdProperty(name: String): String =
     providers.gradleProperty(name).orElse("").get().trim()
 
-val sceemcOAuthClientId = oauthClientIdProperty("app.sceemc.oauth2ClientId")
-val sceemcOAuthClientIdTest = oauthClientIdProperty("app.sceemc.oauth2ClientIdTest")
+val sceeddOAuthClientId = oauthClientIdProperty("app.sceedd.oauth2ClientId")
+val sceeddOAuthClientIdTest = oauthClientIdProperty("app.sceedd.oauth2ClientIdTest")
 
 android {
     namespace = "de.westnordost.streetcomplete.app"
@@ -29,11 +29,11 @@ android {
     }
 
     defaultConfig {
-        // Independent package so SCEE-mc installs alongside StreetComplete and SCEE.
-        applicationId = "de.westnordost.streetcomplete.expert.mc"
+        // Independent package so SCEE-dd installs alongside StreetComplete, SCEE, and SCEE-mc.
+        applicationId = "de.westnordost.streetcomplete.expert.dd"
         minSdk = 25
         targetSdk = 37
-        // Bump for each published SCEE-mc APK so Android treats it as an in-place update.
+        // Bump for each published SCEE-dd APK so Android treats it as an in-place update.
         versionCode = 6410
         versionName = providers.gradleProperty("app.streetcomplete.versionName").get()
 
@@ -41,11 +41,11 @@ android {
         // not make the app installable where the map cannot run
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
 
-        buildConfigField("String", "APPLICATION_USER_AGENT_NAME", "\"SCEE-mc\"")
+        buildConfigField("String", "APPLICATION_USER_AGENT_NAME", "\"SCEE-dd\"")
         // Client IDs from ~/.gradle/gradle.properties or CI. Never invent IDs; never log values.
-        buildConfigField("String", "OAUTH2_CLIENT_ID_LIVE", "\"$sceemcOAuthClientId\"")
-        buildConfigField("String", "OAUTH2_CLIENT_ID_TEST", "\"$sceemcOAuthClientIdTest\"")
-        buildConfigField("String", "OAUTH2_CALLBACK_SCHEME", "\"sceemc\"")
+        buildConfigField("String", "OAUTH2_CLIENT_ID_LIVE", "\"$sceeddOAuthClientId\"")
+        buildConfigField("String", "OAUTH2_CLIENT_ID_TEST", "\"$sceeddOAuthClientIdTest\"")
+        buildConfigField("String", "OAUTH2_CALLBACK_SCHEME", "\"sceedd\"")
         buildConfigField(
             "String",
             "OAUTH2_REQUESTED_SCOPES",
@@ -179,7 +179,7 @@ if (keystorePropertiesFile.exists()) {
 val verifyReleaseOAuthClientId =
     tasks.register<VerifyReleaseOAuthClientIdTask>("verifyReleaseOAuthClientId") {
         group = "verification"
-        description = "Ensures release BuildConfig embeds a non-blank SCEE-mc OAuth client id"
+        description = "Ensures release BuildConfig embeds a non-blank SCEE-dd OAuth client id"
         dependsOn("generateReleaseBuildConfig")
         buildConfigFile.set(
             layout.buildDirectory.file(

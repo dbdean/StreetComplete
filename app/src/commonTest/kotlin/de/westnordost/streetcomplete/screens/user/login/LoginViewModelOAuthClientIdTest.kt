@@ -33,7 +33,7 @@ class LoginViewModelOAuthClientIdTest {
 
     @BeforeTest fun saveDefaults() {
         OsmAuthConfig.clientIdLive = OsmAuthConfig.DEFAULT_CLIENT_ID_LIVE
-        OsmAuthConfig.callbackScheme = "sceemc"
+        OsmAuthConfig.callbackScheme = "sceedd"
         OsmAuthConfig.requestedScopes = OsmAuthConfig.DEFAULT_REQUESTED_SCOPES
     }
 
@@ -54,26 +54,26 @@ class LoginViewModelOAuthClientIdTest {
 
         assertEquals(LoginError.MissingClientId, viewModel.loginState.value)
         assertFailsWith<IllegalStateException> { viewModel.authorizationRequestUrl }
-        assertEquals(false, viewModel.isAuthorizationResponseUrl("sceemc://oauth"))
+        assertEquals(false, viewModel.isAuthorizationResponseUrl("sceedd://oauth"))
     }
 
-    @Test fun `startLogin with client id creates authorization URL containing client_id and sceemc redirect`() {
-        OsmAuthConfig.clientIdLive = "sceemc-debug-client-id"
-        OsmAuthConfig.callbackScheme = "sceemc"
+    @Test fun `startLogin with client id creates authorization URL containing client_id and sceedd redirect`() {
+        OsmAuthConfig.clientIdLive = "sceedd-debug-client-id"
+        OsmAuthConfig.callbackScheme = "sceedd"
 
         val viewModel = createViewModel()
         viewModel.startLogin()
 
         assertIs<RequestingAuthorization>(viewModel.loginState.value)
         val url = Url(viewModel.authorizationRequestUrl)
-        assertEquals("sceemc-debug-client-id", url.parameters["client_id"])
-        assertEquals("sceemc://oauth", url.parameters["redirect_uri"])
+        assertEquals("sceedd-debug-client-id", url.parameters["client_id"])
+        assertEquals("sceedd://oauth", url.parameters["redirect_uri"])
         assertTrue(url.parameters["code_challenge"].orEmpty().isNotBlank())
     }
 
     @Test fun `each successful startLogin creates a fresh PKCE code challenge`() {
-        OsmAuthConfig.clientIdLive = "sceemc-debug-client-id"
-        OsmAuthConfig.callbackScheme = "sceemc"
+        OsmAuthConfig.clientIdLive = "sceedd-debug-client-id"
+        OsmAuthConfig.callbackScheme = "sceedd"
 
         val first = createViewModel().also { it.startLogin() }
         val challenge1 = Url(first.authorizationRequestUrl).parameters["code_challenge"]

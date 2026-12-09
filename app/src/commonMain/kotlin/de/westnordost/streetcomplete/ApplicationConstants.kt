@@ -9,11 +9,11 @@ import kotlin.time.Duration.Companion.minutes
 object ApplicationConstants {
     /**
      * Product name for UI, changeset `created_by`, notes, etc.
-     * Android overrides this at startup from BuildConfig (`SCEE-mc`); Desktop/iOS keep the default.
+     * Android overrides this at startup from BuildConfig (`SCEE-dd`); Desktop/iOS keep the default.
      */
     var NAME = "StreetComplete_ee"
 
-    /** OSM/changeset identity: `NAME VERSION` (e.g. `SCEE-mc 64.0`). */
+    /** OSM/changeset identity: `NAME VERSION` (e.g. `SCEE-dd 64.0`). */
     val USER_AGENT: String get() = "$NAME ${BuildConfig.VERSION_NAME}"
 
     /**

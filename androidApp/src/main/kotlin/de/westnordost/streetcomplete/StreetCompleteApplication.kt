@@ -36,7 +36,7 @@ class StreetCompleteApplication : Application() {
             de.westnordost.streetcomplete.app.BuildConfig.BUILD_TYPE != "release" ||
                 liveClientId.isNotBlank()
         ) {
-            "SCEE-mc release build is missing OAuth client id (app.sceemc.oauth2ClientId)"
+            "SCEE-dd release build is missing OAuth client id (app.sceedd.oauth2ClientId)"
         }
         OsmAuthConfig.clientIdLive = liveClientId
         OsmAuthConfig.clientIdTest = testClientId

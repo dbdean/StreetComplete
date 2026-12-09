@@ -1,7 +1,7 @@
-# SCEE-mc: signierte Android-APKs über GitHub Releases
+# SCEE-dd: signierte Android-APKs über GitHub Releases
 
-Anleitung für den privaten Fork **SCEE-mc** (`mcliquid/SCEE`): Signing-Secrets und
-Release-Ablauf. Offizielle StreetComplete- bzw. Helium314/SCEE-Releases sind das nicht.
+Anleitung für den privaten Fork **SCEE-dd** (`dbdean/StreetComplete`): Signing-Secrets und
+Release-Ablauf. Offizielle StreetComplete-, Helium314/SCEE- bzw. SCEE-mc-Releases sind das nicht.
 
 Lizenz: **GPL-3.0** (siehe [`LICENSE`](../../LICENSE)). Zu jedem veröffentlichten APK
 gehört der passende Git-Tag/Commit als Quelltext.
@@ -10,16 +10,16 @@ gehört der passende Git-Tag/Commit als Quelltext.
 
 | Feld | Wert |
 |---|---|
-| `applicationId` | `de.westnordost.streetcomplete.expert.mc` |
-| Launcher-Name | `SCEE-mc` |
-| `created_by` / User-Agent | `SCEE-mc <versionName>` |
-| OAuth | Eigene OSM-App, Redirect `sceemc://oauth`, Scopes `read_prefs write_api write_notes write_gpx` |
+| `applicationId` | `de.westnordost.streetcomplete.expert.dd` |
+| Launcher-Name | `SCEE-dd` |
+| `created_by` / User-Agent | `SCEE-dd <versionName>` |
+| OAuth | Eigene OSM-App, Redirect `sceedd://oauth`, Scopes `read_prefs write_api write_notes write_gpx` |
 | `versionName` | `app.streetcomplete.versionName` in `gradle.properties` |
 | `versionCode` | `androidApp/build.gradle.kts` → `defaultConfig.versionCode` |
 | Release-APK | eine universelle APK (ABIs: `armeabi-v7a`, `arm64-v8a`, `x86_64`) |
-| Parallel-Installation | ja, neben StreetComplete und SCEE |
+| Parallel-Installation | ja, neben StreetComplete, SCEE und SCEE-mc |
 
-Build-Types: `debug` (`…expert.mc.debug`), `release`, `legacyDebug`, `perf`.
+Build-Types: `debug` (`…expert.dd.debug`), `release`, `legacyDebug`, `perf`.
 Release: `isDebuggable = false`, `APPLICATION_DEBUG = false`.
 
 FileProvider- und Startup-Authorities nutzen `${applicationId}` und kollidieren
@@ -43,24 +43,24 @@ Siehe [`third_party/osmfeatures/README.md`](../../third_party/osmfeatures/README
 ./gradlew :androidApp:assemblePerf
 ```
 
-## OAuth-Client (SCEE-mc)
+## OAuth-Client (SCEE-dd)
 
 1. OSM-Anwendung unter https://www.openstreetmap.org/oauth2/applications anlegen.
-2. Redirect URI exakt: `sceemc://oauth`
+2. Redirect URI exakt: `sceedd://oauth`
 3. Scopes: `read_prefs`, `write_api`, `write_notes`, `write_gpx`
 4. Client-IDs **nicht** committen. Lokal in `~/.gradle/gradle.properties`:
 
    ```properties
-   app.sceemc.oauth2ClientId=...
-   app.sceemc.oauth2ClientIdTest=...
+   app.sceedd.oauth2ClientId=...
+   app.sceedd.oauth2ClientIdTest=...
    ```
 
 5. GitHub Actions Secrets (zusätzlich zu den Signing-Secrets):
 
    | Secret | Inhalt |
    |---|---|
-   | `sceemc_oauth2_client_id` | Live-Client-ID (**Pflicht**, nicht leer) |
-   | `sceemc_oauth2_client_id_test` | optional, Test-API-Client-ID |
+   | `sceedd_oauth2_client_id` | Live-Client-ID (**Pflicht**, nicht leer) |
+   | `sceedd_oauth2_client_id_test` | optional, Test-API-Client-ID |
 
 Der Release-Workflow schreibt die Live-Client-ID vor dem Build in `gradle.properties`
 (ohne sie zu loggen). `assembleRelease` bricht ab, wenn
@@ -75,18 +75,18 @@ Desktop behält die Upstream-SCEE-OAuth-Defaults (`streetcomplete://oauth`).
 
    ```bash
    keytool -genkeypair -v \
-     -keystore scee-mc-release.jks \
+     -keystore scee-dd-release.jks \
      -keyalg RSA -keysize 2048 -validity 10000 \
-     -alias scee-mc
+     -alias scee-dd
    ```
 
 2. Keystore **niemals** committen. Lokal optional `keystore.properties` im Repo-Root
    (gitignored):
 
    ```properties
-   storeFile=../path/to/scee-mc-release.jks
+   storeFile=../path/to/scee-dd-release.jks
    storePassword=***
-   keyAlias=scee-mc
+   keyAlias=scee-dd
    keyPassword=***
    ```
 
@@ -96,23 +96,22 @@ Desktop behält die Upstream-SCEE-OAuth-Defaults (`streetcomplete://oauth`).
    |---|---|
    | `keystore` | Base64 des Keystore-Files |
    | `keystore_password` | Store-Passwort |
-   | `key_alias` | z. B. `scee-mc` |
+   | `key_alias` | z. B. `scee-dd` |
    | `key_password` | Key-Passwort |
 
-   Encode (Linux/macOS): `base64 -w0 scee-mc-release.jks`  
-   PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes('scee-mc-release.jks'))`
+   Encode (Linux/macOS): `base64 -w0 scee-dd-release.jks`  
+   PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes('scee-dd-release.jks'))`
 
 4. Keystore-Backup offline verwahren.
 
 Der Workflow schreibt den Keystore nur auf dem Runner und löscht ihn am Ende.
 Derselbe Release-Keystore wie bisher wird weiterverwendet (Update-Pfad für die
-**neue** Package-ID ab dem ersten Tag mit `…expert.mc`).
+**neue** Package-ID ab dem ersten Tag mit `…expert.dd`).
 
-## Migration von älteren SCEE-mc-APKs
+## Migration von älteren SCEE-/SCEE-mc-APKs
 
-Frühere Prereleases (z. B. **`v64.0-mc.3`**) nutzten noch
-`de.westnordost.streetcomplete.expert` und können **nicht** in-place auf
-`…expert.mc` aktualisiert werden:
+Frühere Prereleases (z. B. `de.westnordost.streetcomplete.expert` oder `…expert.mc`)
+können **nicht** in-place auf `…expert.dd` aktualisiert werden:
 
 - Android behandelt das als andere App → Parallelinstallation möglich.
 - App-Daten/Login der alten Package-ID werden **nicht** migriert.
@@ -135,8 +134,8 @@ Tags `v*` starten [`.github/workflows/build-signed-apk.yml`](../../.github/workf
 1. Prüfung, dass alle Signing-Secrets gesetzt sind (sonst Abbruch, keine unsignierte APK)
 2. Publish von `osmfeatures:8.1.0-nsi.1` nach `mavenLocal`
 3. `:androidApp:assembleRelease` (signiert via injected AGP-Signing, OAuth-Client aus Secret)
-4. Umbenennung zu `SCEE-mc-<tag>.apk` + SHA-256-Datei
-5. `apksigner verify` (Pflicht) und Paket-ID-Check `de.westnordost.streetcomplete.expert.mc`
+4. Umbenennung zu `SCEE-dd-<tag>.apk` + SHA-256-Datei
+5. `apksigner verify` (Pflicht) und Paket-ID-Check `de.westnordost.streetcomplete.expert.dd`
 6. Workflow-Artifacts
 7. GitHub **Prerelease** mit APK + `.sha256` (erneute Läufe aktualisieren Assets mit `--clobber`)
 

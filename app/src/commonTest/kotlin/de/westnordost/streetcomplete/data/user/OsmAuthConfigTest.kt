@@ -42,9 +42,9 @@ class OsmAuthConfigTest {
         assertTrue(OAUTH2_REQUESTED_SCOPES.containsAll(OAUTH2_REQUIRED_SCOPES))
     }
 
-    @Test fun `authorization URL uses SCEE-mc client and redirect with the shared four scopes`() {
-        OsmAuthConfig.clientIdLive = "sceemc-test-client-id"
-        OsmAuthConfig.callbackScheme = "sceemc"
+    @Test fun `authorization URL uses SCEE-dd client and redirect with the shared four scopes`() {
+        OsmAuthConfig.clientIdLive = "sceedd-test-client-id"
+        OsmAuthConfig.callbackScheme = "sceedd"
 
         val client = OAuthApiClientImpl(HttpClient(MockEngine { respondOk() }))
         val url = Url(
@@ -59,8 +59,8 @@ class OsmAuthConfigTest {
             )
         )
 
-        assertEquals("sceemc-test-client-id", url.parameters["client_id"])
-        assertEquals("sceemc://oauth", url.parameters["redirect_uri"])
+        assertEquals("sceedd-test-client-id", url.parameters["client_id"])
+        assertEquals("sceedd://oauth", url.parameters["redirect_uri"])
         assertEquals("read_prefs write_api write_notes write_gpx", url.parameters["scope"])
     }
 
@@ -106,10 +106,10 @@ class OsmAuthConfigTest {
     @Test fun `client id is read lazily after OsmAuthConfig is updated`() {
         // Simulates Application.onCreate applying BuildConfig after process start / ViewModel wiring.
         OsmAuthConfig.clientIdLive = ""
-        OsmAuthConfig.callbackScheme = "sceemc"
+        OsmAuthConfig.callbackScheme = "sceedd"
         assertEquals("", OAUTH2_CLIENT_ID)
 
-        OsmAuthConfig.clientIdLive = "sceemc-late-bound-client-id"
+        OsmAuthConfig.clientIdLive = "sceedd-late-bound-client-id"
         val client = OAuthApiClientImpl(HttpClient(MockEngine { respondOk() }))
         val url = Url(
             client.getAuthorizationRequestUrl(
@@ -122,7 +122,7 @@ class OsmAuthConfigTest {
                 )
             )
         )
-        assertEquals("sceemc-late-bound-client-id", url.parameters["client_id"])
-        assertEquals("sceemc://oauth", url.parameters["redirect_uri"])
+        assertEquals("sceedd-late-bound-client-id", url.parameters["client_id"])
+        assertEquals("sceedd://oauth", url.parameters["redirect_uri"])
     }
 }
