@@ -226,7 +226,17 @@ fun EditHistorySidebar(
     }
 
     reviewEditId?.let { id ->
-        RejectedElementEditDialog(id, onDismiss = { reviewEditId = null })
+        val reviewEdit = editItems.firstOrNull { it.edit is ElementEdit && it.edit.id == id }?.edit
+        RejectedElementEditDialog(
+            editId = id,
+            onUndo = reviewEdit?.let { edit ->
+                {
+                    reviewEditId = null
+                    onClickUndoEdit(edit)
+                }
+            },
+            onDismiss = { reviewEditId = null },
+        )
     }
 
     resolveNoteId?.let { id ->
