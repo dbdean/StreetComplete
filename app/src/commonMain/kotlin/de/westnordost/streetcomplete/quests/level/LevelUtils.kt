@@ -1,7 +1,9 @@
 package de.westnordost.streetcomplete.quests.level
 
 import de.westnordost.streetcomplete.data.osm.geometry.ElementPolygonsGeometry
+import de.westnordost.streetcomplete.data.osm.mapdata.LatLon
 import de.westnordost.streetcomplete.data.osm.mapdata.MapDataWithGeometry
+import de.westnordost.streetcomplete.util.ktx.toShortString
 import de.westnordost.streetcomplete.util.math.contains
 import de.westnordost.streetcomplete.util.math.isInMultipolygon
 
@@ -32,3 +34,26 @@ fun getMultiLevelMallGeometries(
         return@filter false
     }
 }
+
+/** Returns the above-ground level range (e.g. "0-1") if [position] is inside a multi-level
+ *  building with an integer `building:levels` > 1, or null otherwise. */
+fun findAllLevelsRange(mapData: MapDataWithGeometry, position: LatLon): String? {
+    val maxLevels = mapData
+        .filter { it.tags.containsKey("building") }
+        .mapNotNull { building ->
+            val levels = building.tags["building:levels"]?.toIntOrNull()?.takeIf { it > 1 }
+                ?: return@mapNotNull null
+            val poly = mapData.getGeometry(building.type, building.id) as? ElementPolygonsGeometry
+                ?: return@mapNotNull null
+            if (!poly.bounds.contains(position) || !position.isInMultipolygon(poly.polygons)) {
+                return@mapNotNull null
+            }
+            levels
+        }
+        .maxOrNull()
+    return maxLevels?.let { "0-${it - 1}" }
+}
+
+/** Formats a contiguous level range as "start-end" (ordered ascending). */
+fun formatLevelRange(from: Double, to: Double): String =
+    "${minOf(from, to).toShortString()}-${maxOf(from, to).toShortString()}"

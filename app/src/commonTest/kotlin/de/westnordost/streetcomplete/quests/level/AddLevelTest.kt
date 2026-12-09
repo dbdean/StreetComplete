@@ -62,6 +62,26 @@ class AddLevelTest {
         assertEquals(emptyList(), questType.getApplicableElements(mapData).toList())
     }
 
+    @Test fun `findAllLevelsRange returns range for multi-level building containing position`() {
+        val building = way(10, NODES1, mapOf("building" to "yes", "building:levels" to "3"))
+        val geometry = ElementPolygonsGeometry(POSITIONS1.polygons.map { it.reversed() }, PC)
+        val mapData = createMapData(mapOf(building to geometry))
+        assertEquals("0-2", findAllLevelsRange(mapData, PC))
+    }
+
+    @Test fun `findAllLevelsRange returns null for single-level building`() {
+        val building = way(10, NODES1, mapOf("building" to "yes", "building:levels" to "1"))
+        val geometry = ElementPolygonsGeometry(POSITIONS1.polygons.map { it.reversed() }, PC)
+        val mapData = createMapData(mapOf(building to geometry))
+        assertEquals(null, findAllLevelsRange(mapData, PC))
+    }
+
+    @Test fun `formatLevelRange orders ascending and strips trailing zero`() {
+        assertEquals("0-1", formatLevelRange(0.0, 1.0))
+        assertEquals("0-2", formatLevelRange(2.0, 0.0))
+        assertEquals("-1-1.5", formatLevelRange(-1.0, 1.5))
+    }
+
     @Test fun `does not create quest for shop`() {
         val mapData = createMapData(mapOf(shopWithoutLevel()))
         assertEquals(0, questType.getApplicableElements(mapData).toList().size)
