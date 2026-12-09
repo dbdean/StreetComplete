@@ -21,7 +21,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
-internal fun RejectedElementEditDialog(editId: Long, onDismiss: () -> Unit) {
+internal fun RejectedElementEditDialog(
+    editId: Long,
+    onUndo: (() -> Unit)? = null,
+    onDismiss: () -> Unit,
+) {
     val controller = koinInject<ElementEditsController>()
     val uploads = koinInject<UploadController>()
     val scope = rememberCoroutineScope()
@@ -42,6 +46,9 @@ internal fun RejectedElementEditDialog(editId: Long, onDismiss: () -> Unit) {
         } },
         buttonRow = {
             TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+            if (onUndo != null) {
+                TextButton(enabled = !busy, onClick = onUndo) { Text(stringResource(Res.string.action_undo)) }
+            }
             if (review != null) TextButton(enabled = !busy, onClick = {
                 busy = true
                 scope.launch {
