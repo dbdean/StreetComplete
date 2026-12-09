@@ -1,5 +1,9 @@
 package de.westnordost.streetcomplete.quests.level
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -7,6 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import de.westnordost.osmfeatures.FeatureDictionary
 import de.westnordost.streetcomplete.data.osm.edits.MapDataWithEditsSource
 import de.westnordost.streetcomplete.data.osm.geometry.ElementGeometry
@@ -17,8 +23,13 @@ import de.westnordost.streetcomplete.osm.level.Level
 import de.westnordost.streetcomplete.osm.level.levelsIntersect
 import de.westnordost.streetcomplete.osm.level.parseLevelsOrNull
 import de.westnordost.streetcomplete.osm.level.parseSelectableLevels
+import de.westnordost.streetcomplete.resources.Res
+import de.westnordost.streetcomplete.resources.quest_level_all_levels
+import de.westnordost.streetcomplete.resources.quest_level_multiple_levels
+import de.westnordost.streetcomplete.resources.quest_level_single_level
 import de.westnordost.streetcomplete.screens.main.map.getIcon
 import de.westnordost.streetcomplete.screens.main.map.getTitle
+import de.westnordost.streetcomplete.ui.common.quest.AnswerItem
 import de.westnordost.streetcomplete.ui.common.quest.LocalMapMarkersCallback
 import de.westnordost.streetcomplete.ui.common.quest.Marker
 import de.westnordost.streetcomplete.ui.common.quest.QuestForm
@@ -27,6 +38,7 @@ import de.westnordost.streetcomplete.util.math.enclosingBoundingBox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
@@ -39,8 +51,11 @@ fun AddLevelForm(
 ) {
 
     var level by rememberSaveable { mutableStateOf<Double?>(null) }
+    var toLevel by rememberSaveable { mutableStateOf<Double?>(null) }
+    var isRangeMode by rememberSaveable { mutableStateOf(false) }
     var selectableLevels by rememberSerializable { mutableStateOf<List<Double>>(emptyList()) }
     var elementsAndGeometry by rememberSerializable { mutableStateOf<List<Pair<Element, ElementGeometry>>>(emptyList()) }
+    var allLevelsRange by rememberSaveable { mutableStateOf<String?>(null) }
 
     val position = geometry.center
     LaunchedEffect(position) {
@@ -53,14 +68,18 @@ fun AddLevelForm(
         }
 
         selectableLevels = parseSelectableLevels(elementsWithLevels.map { it.tags })
+        allLevelsRange = findAllLevelsRange(mapData, position)
     }
 
-    fun getMarkers(lvl: Double?): List<Marker> {
-        if (lvl == null) return emptyList()
-        val levels = listOf(Level.Single(lvl))
+    fun getMarkers(from: Double?, to: Double?, rangeMode: Boolean): List<Marker> {
+        val selected = when {
+            rangeMode && from != null && to != null -> listOf(Level.Range(minOf(from, to), maxOf(from, to)))
+            from != null -> listOf(Level.Single(from))
+            else -> return emptyList()
+        }
         return elementsAndGeometry
-            .filter { (element, geometry) ->
-                parseLevelsOrNull(element.tags).levelsIntersect(levels)
+            .filter { (element, _) ->
+                parseLevelsOrNull(element.tags).levelsIntersect(selected)
             }
             .map { (element, geometry) ->
                 Marker(
@@ -68,23 +87,61 @@ fun AddLevelForm(
                     icon = getIcon(featureDictionary, element),
                     title = getTitle(element.tags)
                 )
-        }
+            }
     }
 
     val mapMarkersCallback = LocalMapMarkersCallback.current
-    LaunchedEffect(level) {
-        mapMarkersCallback?.invoke(getMarkers(level))
+    LaunchedEffect(level, toLevel, isRangeMode) {
+        mapMarkersCallback?.invoke(getMarkers(level, toLevel, isRangeMode))
     }
+
+    val isComplete = if (isRangeMode) level != null && toLevel != null && level != toLevel else level != null
 
     QuestForm(
         on = on,
-        isComplete = level != null,
-        onClickOk = { on(Answer(level!!.toShortString())) },
+        isComplete = isComplete,
+        onClickOk = {
+            val answer = if (isRangeMode) formatLevelRange(level!!, toLevel!!) else level!!.toShortString()
+            on(Answer(answer))
+        },
+        otherAnswers = {
+            listOfNotNull(
+                allLevelsRange?.let { range ->
+                    AnswerItem(stringResource(Res.string.quest_level_all_levels, range)) {
+                        on(Answer(range))
+                    }
+                },
+                AnswerItem(
+                    stringResource(if (isRangeMode) Res.string.quest_level_single_level else Res.string.quest_level_multiple_levels)
+                ) {
+                    isRangeMode = !isRangeMode
+                },
+            )
+        },
     ) {
-        LevelForm(
-            level = level,
-            onLevelChange = { level = it },
-            selectableLevels = selectableLevels,
-        )
+        if (isRangeMode) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                LevelForm(
+                    level = level,
+                    onLevelChange = { level = it },
+                    selectableLevels = selectableLevels,
+                )
+                Text("–", style = MaterialTheme.typography.h6)
+                LevelForm(
+                    level = toLevel,
+                    onLevelChange = { toLevel = it },
+                    selectableLevels = selectableLevels,
+                )
+            }
+        } else {
+            LevelForm(
+                level = level,
+                onLevelChange = { level = it },
+                selectableLevels = selectableLevels,
+            )
+        }
     }
 }
