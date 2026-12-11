@@ -135,68 +135,71 @@ class MessagesSource(
     }
 
     suspend fun popNextMessage(): Message? {
-        val disabled = prefs.disabledMessageTypes
+        try {
+            val disabled = prefs.disabledMessageTypes
 
-        if (Message.NewVersion::class !in disabled) {
-            val lastVersion = prefs.lastChangelogVersion
-            if (BuildConfig.VERSION_NAME != lastVersion) {
-                prefs.lastChangelogVersion = BuildConfig.VERSION_NAME
-                if (lastVersion != null) {
-                    val version = "v$lastVersion"
-                    onNumberOfMessagesUpdated()
-                    return Message.NewVersion(res.readChangelog(version))
+            if (Message.NewVersion::class !in disabled) {
+                val lastVersion = prefs.lastChangelogVersion
+                if (BuildConfig.VERSION_NAME != lastVersion) {
+                    prefs.lastChangelogVersion = BuildConfig.VERSION_NAME
+                    if (lastVersion != null) {
+                        val version = "v$lastVersion"
+                        onNumberOfMessagesUpdated()
+                        return Message.NewVersion(res.readChangelog(version))
+                    }
                 }
             }
-        }
 
-        if (Message.QuestSelectionHint::class !in disabled) {
-            val shouldShowQuestSelectionHint = prefs.questSelectionHintState == QuestSelectionHintState.SHOULD_SHOW
-            if (shouldShowQuestSelectionHint) {
-                prefs.questSelectionHintState = QuestSelectionHintState.SHOWN
-                return Message.QuestSelectionHint
+            if (Message.QuestSelectionHint::class !in disabled) {
+                val shouldShowQuestSelectionHint = prefs.questSelectionHintState == QuestSelectionHintState.SHOULD_SHOW
+                if (shouldShowQuestSelectionHint) {
+                    prefs.questSelectionHintState = QuestSelectionHintState.SHOWN
+                    return Message.QuestSelectionHint
+                }
             }
-        }
 
-        if (Message.OsmUnreadMessages::class !in disabled) {
-            val unreadOsmMessages = userDataController.unreadMessagesCount
-            if (unreadOsmMessages > 0) {
-                userDataController.unreadMessagesCount = 0
-                return Message.OsmUnreadMessages(unreadOsmMessages)
+            if (Message.OsmUnreadMessages::class !in disabled) {
+                val unreadOsmMessages = userDataController.unreadMessagesCount
+                if (unreadOsmMessages > 0) {
+                    userDataController.unreadMessagesCount = 0
+                    return Message.OsmUnreadMessages(unreadOsmMessages)
+                }
             }
-        }
 
-        if (Message.NewAchievement::class !in disabled) {
-            val newAchievement = newAchievements.removeFirstOrNull()
-            if (newAchievement != null) {
-                onNumberOfMessagesUpdated()
-                return newAchievement
+            if (Message.NewAchievement::class !in disabled) {
+                val newAchievement = newAchievements.removeFirstOrNull()
+                if (newAchievement != null) {
+                    return newAchievement
+                }
             }
-        }
 
-        if (Message.NewCalendarEvent::class !in disabled) {
-            val unreadEvent = calendarEventsController.getFirstUnread()
-            if (
-                unreadEvent != null &&
-                achievementsSource.hasLink("calendar")
-            ) {
-                calendarEventsController.markRead(unreadEvent.id)
-                return Message.NewCalendarEvent(unreadEvent)
+            if (Message.NewCalendarEvent::class !in disabled) {
+                val unreadEvent = calendarEventsController.getFirstUnread()
+                if (
+                    unreadEvent != null &&
+                    achievementsSource.hasLink("calendar")
+                ) {
+                    calendarEventsController.markRead(unreadEvent.id)
+                    return Message.NewCalendarEvent(unreadEvent)
+                }
             }
-        }
 
-        if (Message.NewWeeklyOsm::class !in disabled) {
-            val weeklyOsmPublishDate = prefs.weeklyOsmLastPublishDate
-            if (
-                weeklyOsmPublishDate != null
-                && weeklyOsmPublishDate != prefs.weeklyOsmLastNotifiedPublishDate
-                && achievementsSource.hasLink("weeklyosm")
-            ) {
-                prefs.weeklyOsmLastNotifiedPublishDate = weeklyOsmPublishDate
-                return Message.NewWeeklyOsm(weeklyOsmPublishDate)
+            if (Message.NewWeeklyOsm::class !in disabled) {
+                val weeklyOsmPublishDate = prefs.weeklyOsmLastPublishDate
+                if (
+                    weeklyOsmPublishDate != null
+                    && weeklyOsmPublishDate != prefs.weeklyOsmLastNotifiedPublishDate
+                    && achievementsSource.hasLink("weeklyosm")
+                ) {
+                    prefs.weeklyOsmLastNotifiedPublishDate = weeklyOsmPublishDate
+                    return Message.NewWeeklyOsm(weeklyOsmPublishDate)
+                }
             }
-        }
 
-        return null
+            return null
+        } finally {
+            onNumberOfMessagesUpdated()
+        }
     }
 
     private fun onNumberOfMessagesUpdated() {
