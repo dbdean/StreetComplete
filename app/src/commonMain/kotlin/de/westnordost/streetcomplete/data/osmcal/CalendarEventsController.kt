@@ -31,5 +31,9 @@ class CalendarEventsController(
         listeners.forEach { it.onUnreadCountChanged() }
     }
 
-    fun deleteOld() { dao.deleteOld() }
+    fun deleteOld() {
+        if (dao.deleteOld() > 0) {
+            listeners.forEach { it.onUnreadCountChanged() }
+        }
+    }
 }

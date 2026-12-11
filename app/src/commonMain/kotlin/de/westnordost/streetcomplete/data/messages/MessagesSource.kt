@@ -18,7 +18,6 @@ import de.westnordost.streetcomplete.data.user.achievements.AchievementsSource
 import de.westnordost.streetcomplete.data.user.achievements.Link
 import de.westnordost.streetcomplete.resources.Res
 import de.westnordost.streetcomplete.util.Listeners
-import de.westnordost.streetcomplete.util.logs.Log
 
 /** This class is to access user messages, which are basically dialogs that pop up when
  *  clicking on the mail icon, such as "you have a new OSM message in your inbox" etc. */
@@ -132,86 +131,78 @@ class MessagesSource(
         if (showNewWeeklyOsm) messages++
         if (showCalendarEvents) messages += calendarEventsController.getUnreadCount()
         if (showNewAchievements) messages += newAchievements.size
-        Log.i(
-            "MessagesDebug",
-            "getNumberOfMessages=$messages (hint=$showQuestSelectionHint, unread=$showUnreadMessages, " +
-                "version=$showNewVersion[$lastVersion->${BuildConfig.VERSION_NAME}], weekly=$showNewWeeklyOsm, " +
-                "cal=$showCalendarEvents/${if (showCalendarEvents) calendarEventsController.getUnreadCount() else 0}, " +
-                "ach=${newAchievements.size})"
-        )
         return messages
     }
 
     suspend fun popNextMessage(): Message? {
-        val disabled = prefs.disabledMessageTypes
-        Log.i("MessagesDebug", "popNextMessage start (disabled=$disabled)")
+        try {
+            val disabled = prefs.disabledMessageTypes
 
-        if (Message.NewVersion::class !in disabled) {
-            val lastVersion = prefs.lastChangelogVersion
-            if (BuildConfig.VERSION_NAME != lastVersion) {
-                prefs.lastChangelogVersion = BuildConfig.VERSION_NAME
-                if (lastVersion != null) {
-                    val version = "v$lastVersion"
-                    onNumberOfMessagesUpdated()
-                    return Message.NewVersion(res.readChangelog(version))
+            if (Message.NewVersion::class !in disabled) {
+                val lastVersion = prefs.lastChangelogVersion
+                if (BuildConfig.VERSION_NAME != lastVersion) {
+                    prefs.lastChangelogVersion = BuildConfig.VERSION_NAME
+                    if (lastVersion != null) {
+                        val version = "v$lastVersion"
+                        onNumberOfMessagesUpdated()
+                        return Message.NewVersion(res.readChangelog(version))
+                    }
                 }
             }
-        }
 
-        if (Message.QuestSelectionHint::class !in disabled) {
-            val shouldShowQuestSelectionHint = prefs.questSelectionHintState == QuestSelectionHintState.SHOULD_SHOW
-            if (shouldShowQuestSelectionHint) {
-                prefs.questSelectionHintState = QuestSelectionHintState.SHOWN
-                return Message.QuestSelectionHint
+            if (Message.QuestSelectionHint::class !in disabled) {
+                val shouldShowQuestSelectionHint = prefs.questSelectionHintState == QuestSelectionHintState.SHOULD_SHOW
+                if (shouldShowQuestSelectionHint) {
+                    prefs.questSelectionHintState = QuestSelectionHintState.SHOWN
+                    return Message.QuestSelectionHint
+                }
             }
-        }
 
-        if (Message.OsmUnreadMessages::class !in disabled) {
-            val unreadOsmMessages = userDataController.unreadMessagesCount
-            if (unreadOsmMessages > 0) {
-                userDataController.unreadMessagesCount = 0
-                return Message.OsmUnreadMessages(unreadOsmMessages)
+            if (Message.OsmUnreadMessages::class !in disabled) {
+                val unreadOsmMessages = userDataController.unreadMessagesCount
+                if (unreadOsmMessages > 0) {
+                    userDataController.unreadMessagesCount = 0
+                    return Message.OsmUnreadMessages(unreadOsmMessages)
+                }
             }
-        }
 
-        if (Message.NewAchievement::class !in disabled) {
-            val newAchievement = newAchievements.removeFirstOrNull()
-            if (newAchievement != null) {
-                onNumberOfMessagesUpdated()
-                return newAchievement
+            if (Message.NewAchievement::class !in disabled) {
+                val newAchievement = newAchievements.removeFirstOrNull()
+                if (newAchievement != null) {
+                    return newAchievement
+                }
             }
-        }
 
-        if (Message.NewCalendarEvent::class !in disabled) {
-            val unreadEvent = calendarEventsController.getFirstUnread()
-            if (
-                unreadEvent != null &&
-                achievementsSource.hasLink("calendar")
-            ) {
-                calendarEventsController.markRead(unreadEvent.id)
-                return Message.NewCalendarEvent(unreadEvent)
+            if (Message.NewCalendarEvent::class !in disabled) {
+                val unreadEvent = calendarEventsController.getFirstUnread()
+                if (
+                    unreadEvent != null &&
+                    achievementsSource.hasLink("calendar")
+                ) {
+                    calendarEventsController.markRead(unreadEvent.id)
+                    return Message.NewCalendarEvent(unreadEvent)
+                }
             }
-        }
 
-        if (Message.NewWeeklyOsm::class !in disabled) {
-            val weeklyOsmPublishDate = prefs.weeklyOsmLastPublishDate
-            if (
-                weeklyOsmPublishDate != null
-                && weeklyOsmPublishDate != prefs.weeklyOsmLastNotifiedPublishDate
-                && achievementsSource.hasLink("weeklyosm")
-            ) {
-                prefs.weeklyOsmLastNotifiedPublishDate = weeklyOsmPublishDate
-                return Message.NewWeeklyOsm(weeklyOsmPublishDate)
+            if (Message.NewWeeklyOsm::class !in disabled) {
+                val weeklyOsmPublishDate = prefs.weeklyOsmLastPublishDate
+                if (
+                    weeklyOsmPublishDate != null
+                    && weeklyOsmPublishDate != prefs.weeklyOsmLastNotifiedPublishDate
+                    && achievementsSource.hasLink("weeklyosm")
+                ) {
+                    prefs.weeklyOsmLastNotifiedPublishDate = weeklyOsmPublishDate
+                    return Message.NewWeeklyOsm(weeklyOsmPublishDate)
+                }
             }
-        }
 
-        Log.i("MessagesDebug", "popNextMessage returning null")
-        return null
+            return null
+        } finally {
+            onNumberOfMessagesUpdated()
+        }
     }
 
     private fun onNumberOfMessagesUpdated() {
-        val count = getNumberOfMessages()
-        Log.i("MessagesDebug", "onNumberOfMessagesUpdated -> $count")
-        listeners.forEach { it.onNumberOfMessagesUpdated(count) }
+        listeners.forEach { it.onNumberOfMessagesUpdated(getNumberOfMessages()) }
     }
 }
