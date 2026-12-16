@@ -19,13 +19,7 @@ jobs:
           java-version: "25"
           distribution: "temurin"
 
-      - uses: gradle/actions/setup-gradle@v6.4.1
-
-      - name: Publish pinned osmfeatures to mavenLocal
-        run: |
-          set -euo pipefail
-          chmod +x third_party/osmfeatures/publish-to-maven-local.sh
-          ./third_party/osmfeatures/publish-to-maven-local.sh
+      - uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Generate quest list
         run: ./gradlew generateQuestList

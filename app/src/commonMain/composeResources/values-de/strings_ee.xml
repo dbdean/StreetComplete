@@ -35,6 +35,7 @@
     <string name="quest_monitor_active_request">Aktives Anfordern von Standorten erhöht den Akkuverbrauch. Wenn keine aktive Standortanforderung erfolgt, werden die von anderen Apps angeforderten Standorte weiterhin verwendet.</string>
     <string name="quest_material_metal">Metall</string>
     <string name="quest_previous_value">Bisher: %1$s</string>
+    <string name="tag_editor_open_osm_wiki">OSM-Wiki zu diesem Tag öffnen</string>
     <string name="tag_editor_last_edited">Zuletzt bearbeitet: %1$s</string>
     <string name="quest_monitor_net">Aktiv nach Netzwerkstandorten fragen\?</string>
     <string name="quest_settings_resurvey_all_opening_hours_title">Alle Öffnungszeiten neu ermitteln</string>
@@ -274,6 +275,8 @@
     <string name="custom_overlay_filter_message">Ein Klick auf den unten stehenden Link öffnet Informationen zur Syntax der Elementauswahl in einem Browser. Beachte, dass bei der Auswahl von Elementen nach Alter die Einstellung des Wiedererhebungsintervalls das Ergebnis beeinflussen kann. \nDie Kontrollkästchen ersetzen den Teil „Knoten, Wege mit“.</string>
     <string name="quest_construction">Es ist im Bau bis…</string>
     <string name="quest_construction_value">Setze „construction=…“ oder lasse es leer, wenn du es nicht weißt</string>
+    <string name="quest_construction_access_review_title">Welche der vorhandenen Zugangsbeschränkungen gelten weiterhin?</string>
+    <string name="quest_construction_access_review_hint">Wähle die Zugangsbeschränkungen aus, die auch nach Abschluss der Bauarbeiten weiterhin gelten.</string>
     <string name="pref_quest_geometries_title">Geometrien der Aufgaben anzeigen</string>
     <string name="level_filter_title">Zu prüfende Schlüssel auswählen</string>
     <string name="quest_poi_business_title">POI: Unternehmen</string>
@@ -371,7 +374,6 @@
     <string name="pref_show_gpx_button_summary">Im Gegensatz zu OSM-Hinweisen versteckt das Hinzufügen eines GPX-Hinweises keine Aufgabe an der betroffenen Stelle</string>
     <string name="quest_cuisine_add_more">Eine weitere Variante der Küche hinzufügen</string>
     <string name="import_export_settings">Andere App-Einstellungen</string>
-    <string name="quest_surface_value_metal_grid">Metallgitter</string>
     <string name="pref_search_more_languages_summary">Merkmalsuche zeigt Ergebnisse in allen System- und Landessprachen an</string>
     <string name="restriction_overlay_relation_incomplete">Einschränkungsrelation ist unvollständig, Download der Umgebung erforderlich</string>
     <string name="ban_check_fails">Die Prüfung auf verbotene Versionen schlägt immer wieder fehl. Möglicherweise wird eine veraltete Version ausgeführt, bitte erwäge ein Upgrade.</string>
@@ -597,6 +599,7 @@
     <string name="quest_crossing_marking_value_zebra">Zebrastreifen</string>
     <string name="quest_crossing_marking_value_zebra_double">Zebrastreifen doppelt</string>
     <string name="pref_quest_pedestrian_crossing_markings_extended">Erweiterung „Gibt es bei diesem Fußgängerüberweg Markierungen auf dem Boden?“ aktivieren, sodass du die Art der Überquerungsmarkierungen definieren kannst</string>
+    <string name="pref_quest_add_cycleway_include_service_roads">Soll diese Aufgabe auch auf Erschließungsstraßen (highway=service) angezeigt werden?</string>
     <string name="pref_offset_fix_title2">Versatz für weiße Punkte entfernen</string>
     <string name="default_disabled_msg_caravanSiteType">Dieser Quest-Typ ist standardmäßig deaktiviert, da die Klassifizierung und Verwendung des Tags nicht häufig vorkommt.</string>
     <string name="quest_caravanSiteType_camp_site">Campingplatz - ein separater Wohnmobilstellplatz auf einem Campingplatz.</string>

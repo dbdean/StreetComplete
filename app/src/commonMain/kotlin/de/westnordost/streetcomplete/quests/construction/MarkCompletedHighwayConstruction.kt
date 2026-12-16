@@ -22,6 +22,16 @@ class MarkCompletedHighwayConstruction : OsmFilterQuestType<CompletedConstructio
           and (!opening_date or opening_date < today)
           and older today -2 weeks
     """
+    /*
+    Upstream does not ask for ways with `access ~ no|private` (#7420), because when the construction
+    is done, existing access tags may be permanent (e.g. bus-only ways: `access=no` +
+    `psv=designated`) or may have been added only for the time of the construction.
+
+    SCEE-mc asks anyway: if the mapper answers that the construction is completed and the way has
+    any access tags, the form asks which of them still apply. Only the tags the mapper explicitly
+    deselected are removed, together with the completion in one edit. See ConstructionAccessTags.kt
+    */
+
     override val changesetComment = "Determine whether road construction is now completed"
     override val wikiLink = "Tag:highway=construction"
     override val icon = Res.drawable.quest_road_construction
@@ -31,7 +41,8 @@ class MarkCompletedHighwayConstruction : OsmFilterQuestType<CompletedConstructio
 
     @Composable
     override fun Form(on: (QuestAction<CompletedConstructionAnswer>) -> Unit, element: Element, geometry: ElementGeometry, countryInfo: CountryInfo) {
-        MarkCompletedConstructionForm(
+        MarkCompletedHighwayConstructionForm(
+            tags = element.tags,
             title = stringResource(
                 when (element.tags["construction"]) {
                     "minor" -> Res.string.quest_construction_minor_title
@@ -66,6 +77,7 @@ class MarkCompletedHighwayConstruction : OsmFilterQuestType<CompletedConstructio
                         tags["highway"] = tags["construction"] ?: "road"
                     }
                     removeTagsDescribingConstruction(tags)
+                    removeDeselectedAccessTags(tags, answer.removedAccessTags)
                 } else {
                     tags.updateCheckDate()
                 }

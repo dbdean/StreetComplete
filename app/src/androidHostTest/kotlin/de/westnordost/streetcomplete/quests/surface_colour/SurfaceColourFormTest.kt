@@ -1,11 +1,14 @@
-package de.westnordost.streetcomplete.quests.surface_colour
+﻿package de.westnordost.streetcomplete.quests.surface_colour
 
 import android.app.Application
 import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -131,5 +134,20 @@ class SurfaceColourFormTest {
         compose.waitForIdle()
         val red = SurfaceColourAnswer("red")
         assertEquals(listOf(RoadCyclewaySurfaceColourAnswer(red, red)), answers)
+    }
+
+    @Test fun `road colour picker other colour opens custom dialog`() {
+        val road = way(4, listOf(1, 2), mapOf("highway" to "residential", "cycleway:both" to "lane"))
+        show(AddRoadAttachedCyclewaySurfaceColour(), road) {
+            AddRoadAttachedCyclewaySurfaceColourForm({ }, road, pGeom(), country)
+        }
+        compose.onNodeWithText("Both sides have the same colour").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Other colour").onLast().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
     }
 }

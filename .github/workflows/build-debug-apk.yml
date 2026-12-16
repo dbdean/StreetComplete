@@ -17,7 +17,7 @@ jobs:
           java-version: "25"
           distribution: "temurin"
 
-      - uses: gradle/actions/setup-gradle@v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -26,12 +26,6 @@ jobs:
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
-
-      - name: Publish pinned osmfeatures to mavenLocal
-        run: |
-          set -euo pipefail
-          chmod +x third_party/osmfeatures/publish-to-maven-local.sh
-          ./third_party/osmfeatures/publish-to-maven-local.sh
 
       - name: Set env
         run: echo "COMMIT_SHA=$(git log -n 1 --format='%h')" >> "$GITHUB_ENV"

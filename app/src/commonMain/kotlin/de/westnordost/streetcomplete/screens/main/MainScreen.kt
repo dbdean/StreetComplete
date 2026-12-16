@@ -121,7 +121,11 @@ import de.westnordost.streetcomplete.screens.main.map.PinsMode
 import de.westnordost.streetcomplete.screens.main.map.getTrackBearing
 import de.westnordost.streetcomplete.screens.main.map.metersPerDpAtCenterOrNull
 import de.westnordost.streetcomplete.screens.main.map.offsetInWindow
-import de.westnordost.streetcomplete.screens.main.map.positionAtCenter
+import de.westnordost.streetcomplete.screens.main.map.PlacementAnchorKind
+import de.westnordost.streetcomplete.screens.main.map.anchorPadding
+import de.westnordost.streetcomplete.screens.main.map.placementAnchorKind
+import de.westnordost.streetcomplete.screens.main.map.placementLatLonAt
+import de.westnordost.streetcomplete.screens.main.map.shouldShowHudPlacementCrosshair
 import de.westnordost.streetcomplete.screens.main.map.rememberMainMapCameraState
 import de.westnordost.streetcomplete.screens.main.map.toDpPadding
 import de.westnordost.streetcomplete.screens.main.map.toStreetCompleteBoundingBox
@@ -144,8 +148,10 @@ import org.jetbrains.compose.resources.stringResource
 import de.westnordost.osmfeatures.GeometryType
 import de.westnordost.streetcomplete.data.meta.CountryInfos
 import de.westnordost.streetcomplete.data.meta.get
-import de.westnordost.streetcomplete.osm.places.POPULAR_PLACE_FEATURE_IDS
 import de.westnordost.streetcomplete.util.countryboundaries.CountryBoundaries
+import org.koin.core.qualifier.named
+import de.westnordost.streetcomplete.data.meta.get
+import de.westnordost.streetcomplete.osm.places.POPULAR_PLACE_FEATURE_IDS
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
@@ -414,11 +420,10 @@ fun MainScreen(
     }
 
     fun getOffset(position: LatLon): Offset? =
-        mapState.offsetInWindow(position, mapPositionInWindow, density)
+        mapState.viewport?.offsetInWindow(position, mapPositionInWindow, density)
 
-    // the crosshair is at the map center, see Crosshair()
-    fun getCrosshairPosition(): LatLon? =
-        mapState.positionAtCenter(DpPadding.Zero)
+    fun getCrosshairPosition(anchorPadding: DpPadding): LatLon? =
+        mapState.viewport?.placementLatLonAt(anchorPadding)
 
     // pins in CreateNoteForm and AddPoiForm are centered inside sheetPadding
     fun getOpenFormPinPosition(): LatLon? =
@@ -584,12 +589,11 @@ fun MainScreen(
 
     LaunchedEffect(headingProvider) {
         val request = HeadingRequest { minimumInterval = 33.milliseconds }
-        headingProvider.updates(request).collect { event ->
-            when (event) {
-                is HeadingEvent.Update ->
-                    heading = (event.measurement.bearing - Bearing.North).inDegrees.toFloat()
-                is HeadingEvent.Unavailable -> Unit
-                else -> Unit
+        headingProvider.updates(request).collect { headingEvent ->
+            heading = if (headingEvent is HeadingEvent.Update) {
+                (headingEvent.measurement.bearing - Bearing.North).inDegrees.toFloat()
+            } else {
+                null
             }
         }
     }
@@ -639,7 +643,8 @@ fun MainScreen(
         }
     }
 
-    CameraInspectionEffect(cameraState, sheet, location?.position, tracks, sheetPadding)
+    val isAddPoiOpen = addPoiSelection != null
+    CameraInspectionEffect(cameraState, sheet, location?.position, tracks, sheetPadding, isAddPoiOpen)
 
     LaunchedEffect(selectedOverlay) {
         val selection = sheet.selection as? MainSheetSelection.Overlay
@@ -806,6 +811,11 @@ fun MainScreen(
                     },
 
                     isCreateNodeEnabled = isCreateNodeEnabled,
+                    showPlacementCrosshair = shouldShowHudPlacementCrosshair(
+                        isCreateNodeEnabled = isCreateNodeEnabled,
+                        isAddPoiOpen = isAddPoiOpen,
+                        isBottomSheetFormOpen = sheet.isFormOpen,
+                    ),
                     onClickCreate = {
                         if (mapState.cameraPosition.zoom >= 17.0) {
                             selectedOverlay?.let { sheet.show(MainSheetSelection.Overlay(it.name)) }
@@ -959,6 +969,8 @@ fun MainScreen(
             if (content != null) {
                 val (id, shownBottomSheet) = content
                 val mapCamera = mapState.cameraPosition
+                val placementAnchorPadding = shownBottomSheet.placementAnchorKind().anchorPadding(sheetPadding)
+                val placementPosition = getCrosshairPosition(placementAnchorPadding) ?: mapCamera.center.toLatLon()
                 sheet.formStateHolder.SaveableStateProvider(id) {
                     CompositionLocalProvider(
                         LocalGetOffsetCallback provides { getOffset(it) ?: Offset.Zero },
@@ -986,7 +998,7 @@ fun MainScreen(
                         shownBottomSheet = shownBottomSheet,
                         mapRotation = mapCamera.bearing.toFloat(),
                         mapTilt = mapCamera.pitch.toFloat(),
-                        mapPosition = getCrosshairPosition() ?: mapCamera.center.toLatLon(),
+                        mapPosition = placementPosition,
                         openFormPinPosition = getOpenFormPinPosition() ?: mapCamera.center.toLatLon(),
                         mapMetersPerDp = getMetersPerDp(),
                         onSetMapMarkers = { if (id == sheet.id) sheet.formMarkers = it?.toList() },
@@ -1029,8 +1041,11 @@ fun MainScreen(
         val featureDictionary: FeatureDictionary = koinInject()
         val countryBoundaries: CountryBoundaries = koinInject()
         val countryInfos: CountryInfos = koinInject()
+        val nsiRegionBoundaries: CountryBoundaries? = koinInject(named("NsiRegionBoundaries"))
         val countryInfo = remember(lastMapLongClick) {
-            lastMapLongClick?.position?.let { countryInfos.get(countryBoundaries, it) }
+            lastMapLongClick?.position?.let {
+                countryInfos.get(countryBoundaries, it, nsiRegionBoundaries)
+            }
         }
         val defaultFeatureIds = recentFeatureIds(
             prefs, Prefs.CREATE_POI_RECENT_FEATURE_IDS, POPULAR_PLACE_FEATURE_IDS, exclude = setOf("shop")
@@ -1045,26 +1060,44 @@ fun MainScreen(
             },
             featureDictionary = featureDictionary,
             geometryType = GeometryType.POINT,
-            countryCode = countryInfo?.countryOrSubdivisionCode,
+            countryCode = countryInfo?.osmFeaturesCountryCode,
             officialLanguages = countryInfo?.officialLanguages.orEmpty(),
             codesOfDefaultFeatures = defaultFeatureIds.reversed(),
             showKeyboardInitially = prefs.getBoolean(Prefs.CREATE_NODE_SHOW_KEYBOARD, true),
         )
     }
 
-    addPoiSelection?.let { (feature, position) ->
+    addPoiSelection?.let { (feature, focusPosition) ->
+        LaunchedEffect(feature.id, focusPosition, sheetPadding) {
+            cameraState.openSheet()
+            cameraState.focus(focusPosition, sheetPadding)
+        }
+        val addPoiAnchorPadding = PlacementAnchorKind.OpenFormPaddedMapCenter.anchorPadding(sheetPadding)
+        val livePlacementPosition = getCrosshairPosition(addPoiAnchorPadding)
+        val placementPosition = livePlacementPosition ?: focusPosition
+        fun closeAddPoi() {
+            scope.launch {
+                cameraState.closeSheet(
+                    location?.position?.toLatLon(),
+                    getTrackBearing(tracks.currentTrack),
+                )
+            }
+            sheet.formMarkers = null
+            addPoiSelection = null
+        }
         AddPoiForm(
             feature = feature,
-            position = position,
+            position = placementPosition,
+            submitPosition = { getCrosshairPosition(addPoiAnchorPadding) },
             onAdd = {
                 mainBottomSheetViewModel.submitEdit(
                     addNodeEdit,
                     ElementPointGeometry(it.position),
                     CreateNodeAction(it.position, it.tags),
                 )
-                addPoiSelection = null
+                closeAddPoi()
             },
-            onDismiss = { addPoiSelection = null },
+            onDismiss = { closeAddPoi() },
             onSetMapMarkers = { sheet.formMarkers = it.toList() },
         )
     }

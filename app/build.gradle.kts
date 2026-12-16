@@ -6,6 +6,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 import java.io.FileWriter
+import java.time.Duration
 
 
 /** App version name, code and flavor */
@@ -36,7 +37,7 @@ val bcp47FallbackLanguages = mapOf(
 
 /** Version of the iD presets to use
  *  see https://github.com/openstreetmap/id-tagging-schema/releases for latest version */
-val presetsVersion = "v7.3.0"
+val presetsVersion = "v7.4.0"
 
 /** Version of the Name Suggestion Index to use
  *  see https://github.com/osmlab/name-suggestion-index/tags for latest version (without leading "v"
@@ -258,6 +259,9 @@ kotlin {
                 // when that API is not experimental anymore
                 implementation(libs.compose.grid)
 
+                // scrollbar
+                implementation(libs.compose.fast.scrollbar)
+
                 // reorderable lists (raw Compose API is pretty complicated)
                 implementation(libs.reorderable)
 
@@ -271,7 +275,7 @@ kotlin {
                 implementation(libs.filekit.dialogsCompose)
 
                 // multiplatform webview (for login via OAuth)
-                implementation(libs.compose.webview)
+                implementation(libs.nucleus.webview)
             }
         }
         androidMain {
@@ -369,6 +373,7 @@ dependencies {
 // run tests in a fixed time zone so that results don't depend on the host's time zone
 tasks.withType<Test>().configureEach {
     systemProperty("user.timezone", "UTC")
+    systemProperty("scee.project.root", rootProject.projectDir.absolutePath)
 }
 tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     // simctl passes SIMCTL_CHILD_-prefixed variables on to the simulated process
@@ -430,17 +435,23 @@ tasks.register<UpdatePresetsTask>("updatePresets") {
     targetDir = projectDir.resolve("src/commonMain/composeResources/files/osmfeatures/default")
 }
 
+tasks.register<UpdateNsiRegionBoundariesTask>("updateNsiRegionBoundaries") {
+    group = "streetcomplete"
+    version = nsiVersion
+    targetFile = projectDir.resolve("src/commonMain/composeResources/files/nsi-supplemental-regions.geojson")
+    manifestFile = layout.buildDirectory.file("nsi-region-boundary-ids.txt").get().asFile
+}
+
 tasks.register<UpdateNsiPresetsTask>("updateNsiPresets") {
     group = "streetcomplete"
     version = nsiVersion
     targetDir = projectDir.resolve("src/commonMain/composeResources/files/osmfeatures/brands")
+    dependsOn("updateNsiRegionBoundaries")
 }
 
-// tasks.register<DownloadBrandLogosTask>("downloadBrandLogos") {
-//     group = "streetcomplete"
-//     version = nsiVersion
-//     targetDir = projectDir.resolve("src/commonMain/composeResources/files/osmfeatures/brands")
-// }
+tasks.register<RegenerateNsiGeoAssetsTask>("regenerateNsiGeoAssets") {
+    group = "streetcomplete"
+}
 
 tasks.register<DownloadAndConvertPresetIconsTask>("downloadAndConvertPresetIcons") {
     group = "streetcomplete"
@@ -583,6 +594,16 @@ compose.resources {
     )
 }
 tasks.withType<Test>().configureEach {
+    timeout.set(Duration.ofMinutes(25))
+    val heapDumpDir = layout.buildDirectory.dir("test-heapdumps/$name")
+    jvmArgs(
+        "-XX:+ExitOnOutOfMemoryError",
+        "-XX:+HeapDumpOnOutOfMemoryError",
+        "-XX:HeapDumpPath=${heapDumpDir.get().asFile.absolutePath}",
+    )
+    doFirst {
+        heapDumpDir.get().asFile.mkdirs()
+    }
     if (providers.environmentVariable("CI").isPresent) {
         testLogging {
             events(
@@ -596,6 +617,7 @@ tasks.withType<Test>().configureEach {
         }
     }
     if (name == "testAndroidHostTest") {
+        maxHeapSize = "2g"
         dependsOn(crossingVectors)
         systemProperty("crossing.vector.fixtures", crossingVectors.get().outputDirectory.dir("files/crossing").get().asFile.absolutePath)
     }
