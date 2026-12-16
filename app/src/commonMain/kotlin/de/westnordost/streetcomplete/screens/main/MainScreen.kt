@@ -425,10 +425,6 @@ fun MainScreen(
     fun getCrosshairPosition(anchorPadding: DpPadding): LatLon? =
         mapState.viewport?.placementLatLonAt(anchorPadding)
 
-    // pins in CreateNoteForm and AddPoiForm are centered inside sheetPadding
-    fun getOpenFormPinPosition(): LatLon? =
-        mapState.positionAtCenter(sheetPadding)
-
     fun getMetersPerDp(): Double? = mapState.metersPerDpAtCenterOrNull()
 
     fun ClickEvent.toMapClick(): MapClick? {
@@ -999,7 +995,6 @@ fun MainScreen(
                         mapRotation = mapCamera.bearing.toFloat(),
                         mapTilt = mapCamera.pitch.toFloat(),
                         mapPosition = placementPosition,
-                        openFormPinPosition = getOpenFormPinPosition() ?: mapCamera.center.toLatLon(),
                         mapMetersPerDp = getMetersPerDp(),
                         onSetMapMarkers = { if (id == sheet.id) sheet.formMarkers = it?.toList() },
                         onSetMapOverlay = { if (id == sheet.id) sheet.formMapOverlay = it },
