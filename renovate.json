@@ -67,6 +67,13 @@
       "enabled": false
     },
     {
+      "description": "ONNX Runtime contains telemetry that must stay disabled: never automatically, check OnnxRuntimePrivacy and the merged manifest first",
+      "matchPackageNames": ["com.microsoft.onnxruntime:onnxruntime-android"],
+      "groupName": null,
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "False positive: ABI list in androidApp ndk.abiFilters",
       "matchManagers": ["gradle"],
       "matchPackageNames": ["armeabi-v7a:arm64-v8a"],

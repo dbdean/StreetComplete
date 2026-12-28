@@ -1,0 +1,11 @@
+{
+  "version": "0.1.0",
+  "source": "OsmOpeningHours",
+  "commit": "b83cd2874f45963bf4b00fd2794aa800a3365343",
+  "sha256": {
+    "cases.json": "5d5ff8e982db82a5b600b46fa4eaf6a5f6fd080de64924a1f829c1c46bae530e",
+    "supplement.json": "23e5bf5f09f9c222944966bbc3f8ec72032b215d6cd58d59275855443a80c935",
+    "LICENSE": "66e04e2e582b6b90864a5eb4fde595d6d1598adab6088d1ceadd1d03e6902e87",
+    "ocr-cases.json": "fa894b858f333cc40a713c58e2dcda447b6631378122c2762d08cf0c33a030de"
+  }
+}

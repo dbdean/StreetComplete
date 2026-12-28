@@ -50,6 +50,8 @@ filekit = "0.17.1"
 androidxCompose = "1.13.1"
 activity = "1.13.1"
 material = "1.14.0"
+# Before updating, see OnnxRuntimePrivacy
+onnxruntime = "1.32.0"
 appcompat = "1.8.0"
 work = "2.12.0"
 desugarJdkLibs = "2.1.5"
@@ -189,6 +191,9 @@ nucleus-application = { module = "dev.nucleusframework:nucleus.nucleus-applicati
 nucleus-windowRuntime = { module = "dev.nucleusframework:nucleus.window-runtime", version.ref = "nucleus" }
 nucleus-systemInfo = { module = "dev.nucleusframework:nucleus.system-info", version.ref = "nucleus" }
 nucleus-share = { module = "dev.nucleusframework:nucleus.share", version.ref = "nucleus" }
+
+# Text recognition
+onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
 
 # Map runtimes (selected by platform in the app modules)
 maplibre-runtime-android = { module = "org.maplibre.compose:maplibre-compose-runtime-opengl-android", version.ref = "maplibre" }

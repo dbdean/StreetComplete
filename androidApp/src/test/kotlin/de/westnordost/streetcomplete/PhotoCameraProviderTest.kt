@@ -3,6 +3,7 @@ package de.westnordost.streetcomplete
 import android.app.Application
 import androidx.core.content.FileProvider
 import de.westnordost.streetcomplete.ui.util.photo.PhotoCameraSession
+import de.westnordost.streetcomplete.ui.opening_hours_photo.OpeningHoursPhotoFiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -33,5 +34,9 @@ class PhotoCameraProviderTest {
                 FileProvider.getUriForFile(app, authority, androidFile(File(app.cacheDir, "other.jpg")))
             }
         }
+        // in the same test because FileProvider caches the directories
+        val sign = OpeningHoursPhotoFiles(app.cacheDir).create()
+        assertEquals("/opening_hours_photo/" + sign.name, FileProvider.getUriForFile(app, authority, androidFile(sign)).path)
+        sign.delete()
     }
 }

@@ -29,3 +29,6 @@
 -keepclasseswithmembers class de.westnordost.streetcomplete.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# ONNX Runtime: classes and members are accessed from native code
+-keep class ai.onnxruntime.** { *; }

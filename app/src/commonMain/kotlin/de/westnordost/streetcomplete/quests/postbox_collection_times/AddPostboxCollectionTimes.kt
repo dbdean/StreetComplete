@@ -13,6 +13,7 @@ import de.westnordost.streetcomplete.data.osm.osmquests.QuestAction
 import de.westnordost.streetcomplete.data.user.achievements.EditTypeAchievement.POSTMAN
 import de.westnordost.streetcomplete.osm.Tags
 import de.westnordost.streetcomplete.osm.opening_hours.isSupported
+import de.westnordost.streetcomplete.osm.opening_hours.toConfirmedOpeningHours
 import de.westnordost.streetcomplete.osm.opening_hours.toOpeningHours
 import de.westnordost.streetcomplete.osm.updateWithCheckDate
 import de.westnordost.streetcomplete.resources.*
@@ -89,6 +90,9 @@ class AddPostboxCollectionTimes : OsmElementQuestType<CollectionTimesAnswer> {
             }
             is CollectionTimes -> {
                 tags.updateWithCheckDate("collection_times", answer.times.toOpeningHours().toString())
+            }
+            is UnchangedCollectionTimes -> {
+                tags.updateWithCheckDate("collection_times", answer.times.toConfirmedOpeningHours())
             }
         }
     }

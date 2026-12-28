@@ -1,6 +1,7 @@
 package de.westnordost.streetcomplete.quests.opening_hours
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.MaterialTheme
@@ -30,6 +31,7 @@ import de.westnordost.streetcomplete.ui.common.opening_hours.OpeningHoursTable
 import de.westnordost.streetcomplete.ui.common.opening_hours.TimeMode
 import de.westnordost.streetcomplete.ui.common.quest.AnswerItem
 import de.westnordost.streetcomplete.ui.common.quest.QuestForm
+import de.westnordost.streetcomplete.ui.opening_hours_photo.OpeningHoursPhotoImport
 import de.westnordost.streetcomplete.ui.util.ReplaceBottomSheetTransitionSpec
 import de.westnordost.streetcomplete.ui.util.rememberSerializable
 import org.jetbrains.compose.resources.stringResource
@@ -45,6 +47,11 @@ fun AddOpeningHoursForm(
     on: (QuestAction<OpeningHoursAnswer>) -> Unit,
     element: Element,
     countryInfo: CountryInfo,
+    photoImport: @Composable (
+        openingHours: HierarchicOpeningHours,
+        onChange: (HierarchicOpeningHours) -> Unit,
+        onAlwaysOpen: () -> Unit
+    ) -> Unit = { hours, onChange, onAlwaysOpen -> OpeningHoursPhotoImport(hours, onChange, onAlwaysOpen) },
 ) {
     val originalOpeningHoursString = remember(element) { element.tags["opening_hours"] }
     val originalOpeningHours = remember(element) {
@@ -95,7 +102,7 @@ fun AddOpeningHoursForm(
                             screen = OpeningHoursFormScreen.Edit
                         },
                         AnswerItem(stringResource(Res.string.quest_generic_hasFeature_yes)) {
-                            on(Answer(RegularOpeningHours(originalOpeningHours!!)))
+                            on(Answer(UnchangedOpeningHours(originalOpeningHoursString!!)))
                         }
                     ),
                     isResurvey = true,
@@ -164,16 +171,16 @@ fun AddOpeningHoursForm(
                         }
                     ) },
                     content = {
-                        if (originalOpeningHoursString != null && originalOpeningHours == null) {
-                            Text(
-                                stringResource(
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            if (originalOpeningHoursString != null && originalOpeningHours == null) {
+                                Text(stringResource(
                                     Res.string.quest_openingHours_malformed_or_unrepresentable_note,
                                     originalOpeningHoursString
-                                ),
-                                modifier = Modifier.padding(bottom = 8.dp),
-                            )
+                                ))
+                            }
+                            photoImport(openingHours, { openingHours = it }, { confirm24_7 = true })
+                            openingHoursTable()
                         }
-                        openingHoursTable()
                     }
                 )
             }

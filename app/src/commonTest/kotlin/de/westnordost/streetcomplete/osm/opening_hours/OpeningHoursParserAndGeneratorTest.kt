@@ -1,6 +1,10 @@
 package de.westnordost.streetcomplete.osm.opening_hours
 
+import de.westnordost.osm_opening_hours.model.ClockTime
+import de.westnordost.osm_opening_hours.model.TimeSpan
+import de.westnordost.osm_opening_hours.model.Weekday
 import de.westnordost.osm_opening_hours.parser.toOpeningHoursOrNull
+import de.westnordost.streetcomplete.osm.opening_hours.sign.meansTheSameAs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -258,6 +262,176 @@ class OpeningHoursParserAndGeneratorTest {
             "PH off, Mo-Fr 08:00-18:00",
             "Mo-Fr 08:00-18:00; PH off"
         )
+    }
+
+    @Test fun `days off do not close holidays or cut nights short`() {
+        // Easter Monday is open
+        accept("Mo off; Tu-Sa 10:00-18:00; Su,PH 11:30-22:00")
+        accept(
+            "Tu-Sa 10:00-18:00; Su,PH 11:30-22:00; Mo off",
+            "Mo off; Tu-Sa 10:00-18:00; Su,PH 11:30-22:00"
+        )
+        // open until 2 on Saturday
+        accept("Sa off; Fr 20:00-02:00")
+        accept("Fr 20:00-02:00; Sa off", "Sa off; Fr 20:00-02:00")
+        // likewise, with open end
+        accept("Tu off; Mo 15:00+")
+        // but not if it ends at midnight
+        accept("Fr 20:00-24:00; Sa off")
+        // both
+        accept(
+            "Fr 20:00-02:00; PH 10:00-12:00; Mo,Sa off",
+            "Mo,Sa off; Fr 20:00-02:00; PH 10:00-12:00"
+        )
+        // holidays being off is not affected
+        accept(
+            "Fr 20:00-02:00; Sa,PH off",
+            "Sa off; Fr 20:00-02:00; PH off"
+        )
+    }
+
+    @Test fun `days off that precede are removed from other rules`() {
+        accept(
+            "Mo-Fr 08:00-18:00; We off; PH 10:00-12:00",
+            "We off; Mo,Tu,Th,Fr 08:00-18:00; PH 10:00-12:00"
+        )
+        accept(
+            "Mo-Fr 20:00-02:00; We off",
+            "We off; Mo,Tu,Th,Fr 20:00-02:00"
+        )
+        accept(
+            "20:00-02:00; We off",
+            "We off; Th-Tu 20:00-02:00"
+        )
+        accept(
+            "We,PH 10:00-12:00; We off",
+            "We off; PH 10:00-12:00"
+        )
+        // additive because the last night in June may extend into a Wednesday
+        accept(
+            "Jan-Dec: Mo-We 20:00-02:00; Jul: Tu off",
+            "Jul: Tu off; Aug-Jun: Mo-We 20:00-02:00, Jul: Mo,We 20:00-02:00"
+        )
+    }
+
+    @Test fun `days off in seasonal opening hours`() {
+        accept("Apr-Sep: Mo off; Apr-Sep: Tu-Sa 10:00-18:00; Apr-Sep: Su,PH 11:00-22:00; Oct-Mar: Sa,Su 10:00-18:00; Oct-Mar: PH off")
+        // the night from the 30th of September to the 1st of October
+        accept(
+            "Apr-Sep: Mo-Su 20:00-02:00; Oct-Mar: Mo-Fr 20:00-02:00; Oct-Mar: Sa,Su off",
+            "Oct-Mar: Sa,Su off; Apr-Sep: Mo-Su 20:00-02:00, Oct-Mar: Mo-Fr 20:00-02:00"
+        )
+        accept(
+            "Apr-Sep: Mo-Su 18:00-02:00; Oct-Mar: Mo-Su 20:00-02:00",
+            "Apr-Sep: Mo-Su 18:00-02:00, Oct-Mar: Mo-Su 20:00-02:00"
+        )
+    }
+
+    @Test fun `times on holidays replace those of the weekday`() {
+        accept(
+            "PH 10:00-12:00; Mo-Fr 08:00-18:00",
+            "Mo-Fr 08:00-18:00; PH 10:00-12:00"
+        )
+        accept(
+            "Mo-Fr 08:00-12:00, We 14:00-18:00, PH 10:00-12:00",
+            "Mo-Fr 08:00-12:00, We 14:00-18:00; PH 10:00-12:00"
+        )
+        accept(
+            "Fr 08:00-18:00, Sa 20:00-02:00, Su,PH 10:00-12:00",
+            "Fr 08:00-18:00, Sa 20:00-02:00, Su 10:00-12:00; PH 10:00-12:00"
+        )
+        accept(
+            "Mo-Fr 08:00-18:00, Su,PH 10:00-12:00, PH 14:00-16:00",
+            "Mo-Fr 08:00-18:00; Su,PH 10:00-12:00, PH 14:00-16:00"
+        )
+        // explicitly not in addition to the times of the weekday
+        accept(
+            "Mo-Fr 08:00-12:00, We 14:00-16:00; PH 14:00-16:00, PH 17:00-18:00",
+            "Mo-Fr 08:00-12:00, We 14:00-16:00; PH 14:00-16:00,17:00-18:00"
+        )
+    }
+
+    @Test fun `times on holidays in addition to those of the weekday stay in addition`() {
+        // on a holiday on a weekday, it is also open 08:00-12:00
+        val additional = "Mo-Fr 08:00-12:00, We,PH 14:00-16:00, PH 17:00-18:00"
+        accept(additional)
+        accept("PH 17:00-18:00, Mo-Fr 08:00-12:00, We,PH 14:00-16:00", additional)
+        accept("We,PH 14:00-16:00, Mo-Fr 08:00-12:00, PH 17:00-18:00")
+        accept(
+            "Mo-Fr 08:00-12:00, We,PH 14:00-16:00, Su,PH 10:00-11:00",
+            "Mo-Fr 08:00-12:00, We,PH 14:00-16:00, Su 10:00-11:00, PH 10:00-11:00"
+        )
+        for (oh in listOf(additional, "Mo-Fr 08:00-12:00, We,PH 14:00-16:00, Su,PH 10:00-11:00")) {
+            assertTrue(oh.meansTheSameAs(parseAndGenerate(oh, false)!!), oh)
+        }
+        // if it was to replace the others, the editor could not display it
+        reject("Mo-Fr 08:00-12:00, We,PH 14:00-16:00; PH 17:00-18:00")
+        // only concerns the same months
+        accept("Jan: Mo-Sa 07:00-20:00, Jan: Sa,PH 22:00-23:00; Feb: Mo-Fr 08:00-12:00; Feb: PH 10:00-12:00",
+            "Jan: Mo-Sa 07:00-20:00, Jan: Sa,PH 22:00-23:00, Feb: Mo-Fr 08:00-12:00; Feb: PH 10:00-12:00")
+    }
+
+    @Test fun `daily times are not understood as additional times of another weekday`() {
+        accept(
+            "Fr 18:00-20:00, Mo-Su 08:00-12:00",
+            "Fr 18:00-20:00, Mo-Su 08:00-12:00"
+        )
+        val hours = HierarchicOpeningHours(listOf(Months(emptyList(), listOf(
+            Weekdays(listOf(Weekday.Friday), emptyList(), Times(listOf(TimeSpan(ClockTime(18), ClockTime(20))))),
+            Weekdays(emptyList(), emptyList(), Times(listOf(TimeSpan(ClockTime(8), ClockTime(12)))))
+        ))))
+        assertEquals("Fr 18:00-20:00, Mo-Su 08:00-12:00", hours.toOpeningHours().toString())
+    }
+
+    @Test fun `separate PH rule operator preserved when only times change`() {
+        val commaOriginal = "Mo-Fr 08:00-12:00, We 14:00-16:00, PH 17:00-18:00"
+        val commaEdited = "Mo-Fr 08:00-13:00, We 14:00-16:00, PH 17:00-18:00"
+        val semiOriginal = "Mo-Fr 08:00-12:00, We 14:00-16:00; PH 17:00-18:00"
+        val semiEdited = "Mo-Fr 08:00-13:00, We 14:00-16:00; PH 17:00-18:00"
+
+        fun withPrevious(original: String, edited: String) =
+            parse(edited, false)!!.toOpeningHours(original).toString()
+
+        assertTrue(withPrevious(commaOriginal, commaEdited).meansTheSameAs(commaEdited))
+        assertTrue(withPrevious(semiOriginal, semiEdited).meansTheSameAs(semiEdited))
+        assertEquals(", PH 17:00-18:00", withPrevious(commaOriginal, commaEdited).substringAfter("We 14:00-16:00"))
+        assertEquals("; PH 17:00-18:00", withPrevious(semiOriginal, semiEdited).substringAfter("We 14:00-16:00"))
+    }
+
+    @Test fun `codex review comparison cases keep meaning when tagging with previous value`() {
+        val cases = listOf(
+            "Mo-Fr 08:00-12:00, PH 17:00-18:00",
+            "Mo-Fr 08:00-12:00; PH 17:00-18:00",
+            "Mo-Fr 08:00-12:00, We 14:00-16:00, PH 17:00-18:00",
+            "Mo-Fr 08:00-12:00, We 14:00-16:00; PH 17:00-18:00",
+            "Mo-Fr 08:00-12:00, We 14:00-16:00; PH 14:00-16:00, PH 17:00-18:00",
+            "Mo-Fr 08:00-12:00; Su,PH 10:00-11:00, PH 17:00-18:00",
+        )
+        for (oh in cases) {
+            val edited = oh.replace("08:00-12:00", "08:00-13:00")
+            val generated = parse(edited, false)!!.toOpeningHours(oh).toString()
+            assertTrue(generated.meansTheSameAs(edited), "$oh -> $generated")
+        }
+        for (oh in cases) {
+            val model = parse(oh, false)!!
+            val roundTrip = model.toOpeningHours(oh).toString()
+            assertTrue(roundTrip.meansTheSameAs(oh), roundTrip)
+        }
+    }
+
+    @Test fun `confirmed opening hours keep their meaning`() {
+        // these would mean something else if they were reordered
+        for (oh in listOf(
+            "PH off; Mo-Fr 08:00-18:00",
+            "Fr 20:00-02:00; Sa off",
+            "Mo-Fr 08:00-18:00, PH 10:00-12:00",
+            "24/7",
+        )) {
+            assertEquals(oh, oh.toConfirmedOpeningHours())
+        }
+        // only syntax is corrected
+        assertEquals("PH off; Tu 08:00-18:00", "PH off; Di 8-18".toConfirmedOpeningHours())
+        assertEquals("gibberish", "gibberish".toConfirmedOpeningHours())
     }
 
     private fun parseAndGenerate(oh: String, allowTimePoints: Boolean): String? =
