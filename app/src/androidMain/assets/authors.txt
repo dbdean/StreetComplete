@@ -1,0 +1,11 @@
+assets/*                       License           Author / Source
+===============================================================================
+ocr/detection.onnx             Apache-2.0        PP-OCRv5_mobile_det by the PaddlePaddle Authors
+                                                 from https://github.com/PaddlePaddle/PaddleOCR
+ocr/recognition_latin.onnx     Apache-2.0        latin_PP-OCRv5_mobile_rec by the PaddlePaddle Authors
+ocr/characters_latin.txt                         from https://github.com/PaddlePaddle/PaddleOCR
+
+licenses/onnxruntime*.txt      MIT               for the library ONNX Runtime by Microsoft and the
+                                                 third-party components it contains
+                                                 from https://github.com/microsoft/onnxruntime
+licenses/paddleocr.txt         Apache-2.0        for the files in ocr/

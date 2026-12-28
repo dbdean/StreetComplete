@@ -302,6 +302,9 @@ kotlin {
                 // map
                 implementation(libs.maplibre.runtime.android)
 
+                // text recognition in photos
+                implementation(libs.onnxruntime.android)
+
                 // required to @Preview composables in Android Studio
                 runtimeOnly(libs.androidx.compose.uiTooling)
 

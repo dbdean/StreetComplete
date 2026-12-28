@@ -77,7 +77,7 @@ fun AddPostboxCollectionTimesForm(
                         isDisplayingPrevious = false
                     },
                     AnswerItem(stringResource(Res.string.quest_generic_hasFeature_yes)) {
-                        on(Answer(CollectionTimes(originalOpeningHours!!)))
+                        on(Answer(UnchangedCollectionTimes(element.tags[tag]!!)))
                     }
                 ),
                 isResurvey = true,

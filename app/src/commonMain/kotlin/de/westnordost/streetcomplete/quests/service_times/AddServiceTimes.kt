@@ -13,12 +13,14 @@ import de.westnordost.streetcomplete.data.osm.osmquests.QuestAction
 import de.westnordost.streetcomplete.data.user.achievements.EditTypeAchievement.CITIZEN
 import de.westnordost.streetcomplete.osm.Tags
 import de.westnordost.streetcomplete.osm.opening_hours.isSupported
+import de.westnordost.streetcomplete.osm.opening_hours.toConfirmedOpeningHours
 import de.westnordost.streetcomplete.osm.opening_hours.toOpeningHours
 import de.westnordost.streetcomplete.osm.updateWithCheckDate
 import de.westnordost.streetcomplete.quests.postbox_collection_times.AddPostboxCollectionTimesForm
 import de.westnordost.streetcomplete.resources.*
 import de.westnordost.streetcomplete.quests.postbox_collection_times.CollectionTimes
 import de.westnordost.streetcomplete.quests.postbox_collection_times.CollectionTimesAnswer
+import de.westnordost.streetcomplete.quests.postbox_collection_times.UnchangedCollectionTimes
 
 class AddServiceTimes : OsmElementQuestType<CollectionTimesAnswer> {
 
@@ -68,6 +70,9 @@ class AddServiceTimes : OsmElementQuestType<CollectionTimesAnswer> {
             }
             is CollectionTimes -> {
                 tags.updateWithCheckDate("service_times", answer.times.toOpeningHours().toString())
+            }
+            is UnchangedCollectionTimes -> {
+                tags.updateWithCheckDate("service_times", answer.times.toConfirmedOpeningHours())
             }
         }
     }

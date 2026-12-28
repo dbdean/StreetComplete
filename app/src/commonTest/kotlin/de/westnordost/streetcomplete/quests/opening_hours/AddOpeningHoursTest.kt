@@ -150,6 +150,15 @@ class AddOpeningHoursTest {
         )
     }
 
+    @Test fun `confirming opening hours does not change them`() {
+        for (oh in listOf("Mo off; Tu-Sa 10:00-18:00; Su,PH 11:30-22:00", "PH off; Mo-Fr 08:00-18:00")) {
+            assertEquals(
+                mapOf("opening_hours" to oh, "check_date:opening_hours" to nowAsCheckDateString()),
+                questType.answeredTags(UnchangedOpeningHours(oh), mapOf("opening_hours" to oh))
+            )
+        }
+    }
+
     @Test fun `isApplicableTo returns false for unknown places`() {
         assertFalse(questType.isApplicableTo(
             node(

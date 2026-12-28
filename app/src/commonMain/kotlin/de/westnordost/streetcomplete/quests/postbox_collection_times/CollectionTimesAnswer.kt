@@ -6,4 +6,7 @@ sealed interface CollectionTimesAnswer {
     data object NoSign : CollectionTimesAnswer
 }
 
+/** Existing times confirmed unchanged */
+data class UnchangedCollectionTimes(val times: String) : CollectionTimesAnswer
+
 data class CollectionTimes(val times: HierarchicOpeningHours) : CollectionTimesAnswer

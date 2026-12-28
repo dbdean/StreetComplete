@@ -34,6 +34,8 @@ import de.westnordost.streetcomplete.ui.util.measure.AndroidArSupportChecker
 import de.westnordost.streetcomplete.ui.util.measure.ArSupportChecker
 import de.westnordost.streetcomplete.util.error_reporting.CrashReportHolder
 import de.westnordost.streetcomplete.util.error_reporting.CrashReportsUncaughtExceptionHandler
+import de.westnordost.streetcomplete.util.ocr.PaddleTextRecognizer
+import de.westnordost.streetcomplete.util.ocr.TextRecognizer
 import de.westnordost.streetcomplete.util.sound.AndroidSoundEffectPlayer
 import de.westnordost.streetcomplete.util.sound.SoundEffectPlayer
 import kotlinx.io.asSource
@@ -131,6 +133,10 @@ val androidModule = module {
     // sound
 
     single<SoundEffectPlayer> { AndroidSoundEffectPlayer(androidContext(), COMPOSE_FILES_DIR) }
+
+    // text recognition in photos
+
+    single<TextRecognizer> { PaddleTextRecognizer(androidContext()) }
 
     // connection availability
 

@@ -120,6 +120,15 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
+    packaging {
+        jniLibs {
+            // compress native libraries, otherwise the text recognition would add 60 MB to the APK
+            useLegacyPackaging = true
+            // text recognition is not offered on 32-bit devices, see PaddleTextRecognizer
+            excludes += "lib/armeabi-v7a/libonnxruntime*.so"
+        }
+    }
+
     bundle {
         language {
             enableSplit = false
