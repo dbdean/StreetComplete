@@ -635,6 +635,7 @@ fun MainScreen(
         val request = mainLocationRequest(prefs)
         val updates = if (request != null) locationProvider.updates(request) else locationProvider.updates()
         val throttle = mainLocationUpdateThrottle(prefs)
+        locationState = LocationState.SEARCHING
         updates.collect { event ->
             when (event) {
                 is LocationEvent.Update -> {
@@ -661,7 +662,8 @@ fun MainScreen(
                         LocationUnavailableReason.ServicesDisabled -> LocationState.ALLOWED
                         LocationUnavailableReason.TemporarilyUnavailable -> LocationState.SEARCHING
                         LocationUnavailableReason.PermissionDenied -> LocationState.DENIED
-                        else -> null // unsupported or unclassified
+                        LocationUnavailableReason.Unsupported -> null
+                        else -> null // unclassified
                     }
 
                     tracks.clear()
