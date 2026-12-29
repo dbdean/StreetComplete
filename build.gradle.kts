@@ -12,6 +12,15 @@ plugins {
 }
 
 allprojects {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.bouncycastle" && requested.name.endsWith("-jdk18on")) {
+                useVersion("1.86")
+                because("CVE-2026-12860: Bouncy Castle RSA PKCS#1 signature verification")
+            }
+        }
+    }
+
     if (tasks.findByName("prepareKotlinBuildScriptModel") == null) {
         tasks.register("prepareKotlinBuildScriptModel") {
             description = "Stub for IDE Kotlin DSL script model preparation"
