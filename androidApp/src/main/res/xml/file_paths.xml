@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
 <files-path name="filekit_files" path="." />
+    <cache-path name="poi_photo_ai" path="poi_photo_ai/" />
+    <cache-path name="opening_hours_photo" path="opening_hours_photo/" />
 </paths>

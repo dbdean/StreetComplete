@@ -72,6 +72,8 @@ fun BottomSheetFormScaffold(
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    /** Pinned below the scrollable [content] inside the main speech bubble (e.g. quest answer bar). */
+    footer: @Composable (() -> Unit)? = null,
     /** When false, e.g. while a discard-confirmation dialog is open on top of the form. */
     keyboardDismissEnabled: Boolean = true,
     header: @Composable (() -> Unit)? = null,
@@ -227,12 +229,28 @@ fun BottomSheetFormScaffold(
                     contentPadding = PaddingValues.Zero
                 ) {
                     val scrollState = rememberScrollState()
-                    Box(
-                        modifier = Modifier
-                            .fadingVerticalScrollEdges(scrollState, 32.dp)
-                            .verticalScroll(scrollState),
-                        content = { content() }
-                    )
+                    if (footer == null) {
+                        Box(
+                            modifier = Modifier
+                                .fadingVerticalScrollEdges(scrollState, 32.dp)
+                                .verticalScroll(scrollState),
+                            content = { content() },
+                        )
+                    } else {
+                        Column(Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    // the footer is measured first: content taller than the sheet
+                                    // scrolls instead of pushing the footer (menus) out of view
+                                    .weight(1f, fill = false)
+                                    .fillMaxWidth()
+                                    .fadingVerticalScrollEdges(scrollState, 32.dp)
+                                    .verticalScroll(scrollState),
+                                content = { content() },
+                            )
+                            footer()
+                        }
+                    }
                 }
             }
         }

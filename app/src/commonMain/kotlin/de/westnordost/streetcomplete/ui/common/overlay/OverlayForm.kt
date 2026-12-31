@@ -47,7 +47,8 @@ import de.westnordost.streetcomplete.ui.common.dialogs.ConfirmDiscardDialog
 import de.westnordost.streetcomplete.ui.common.quest.AnswerItem
 import de.westnordost.streetcomplete.ui.common.quest.QuestFormKeyboardLayer
 import de.westnordost.streetcomplete.ui.common.quest.LocalElement
-import de.westnordost.streetcomplete.ui.common.quest.LocalLastMapClick
+import de.westnordost.streetcomplete.ui.common.quest.LocalPinQuestAnswerBarOutsideScroll
+import de.westnordost.streetcomplete.ui.common.bottom_sheet.BottomSheetMapClickDismissEffect
 import de.westnordost.streetcomplete.ui.common.quest.MapClick
 import de.westnordost.streetcomplete.ui.common.quest.elementWithoutAccessTagsFilter
 import de.westnordost.streetcomplete.ui.common.quest.pathsAndRoadsFilter
@@ -86,6 +87,7 @@ fun OverlayForm(
     contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
     pinContent: @Composable (() -> Unit)? = null,
     onClickMap: ((MapClick) -> Boolean) = { false },
+    mapClickDismissAfterMs: Long = 0L,
     content: @Composable BoxScope.() -> Unit,
 ) {
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -101,12 +103,14 @@ fun OverlayForm(
 
     NonPredictiveBackHandler { dismiss() }
 
-    val lastMapClick = LocalLastMapClick.current
-    LaunchedEffect(lastMapClick) {
-        if (lastMapClick != null) {
-            if (!onClickMap(lastMapClick)) dismiss()
-        }
-    }
+    val pinAnswerBarOutsideScroll = LocalPinQuestAnswerBarOutsideScroll.current
+
+    BottomSheetMapClickDismissEffect(
+        enabled = !confirmDiscard,
+        onDismiss = ::dismiss,
+        onClickMap = onClickMap,
+        minClickTimestamp = mapClickDismissAfterMs,
+    )
 
     @Composable
     fun createDefaultOtherAnswers(): List<AnswerItem> {
@@ -141,6 +145,10 @@ fun OverlayForm(
         return result
     }
 
+    val mergedOtherAnswers: @Composable () -> List<AnswerItem> = {
+        otherAnswers() + createDefaultOtherAnswers()
+    }
+
     Box(
         modifier = modifier.fillMaxSize()
     ) {
@@ -171,10 +179,15 @@ fun OverlayForm(
                 )
                 OverlayContent(
                     modifier = Modifier.fillMaxWidth(),
-                    otherAnswers = { otherAnswers() + createDefaultOtherAnswers() },
                     contentPadding = contentPadding,
-                    content = content
+                    otherAnswers = if (pinAnswerBarOutsideScroll) null else mergedOtherAnswers,
+                    content = content,
                 )
+            },
+            footer = if (pinAnswerBarOutsideScroll) {
+                { OverlayMoreButtonRow(otherAnswers = mergedOtherAnswers) }
+            } else {
+                null
             },
             fab = {
                 FloatingOkButton(
@@ -194,26 +207,46 @@ fun OverlayForm(
     }
 }
 
-/** Overlay form content, i.e. content and more-button */
+/** Overlay form content (scrollable body only; more menu is in the sheet footer). */
 @Composable
 private fun OverlayContent(
     modifier: Modifier = Modifier,
-    otherAnswers: @Composable () -> List<AnswerItem> = { emptyList() },
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-    content: @Composable BoxScope.() -> Unit
+    otherAnswers: @Composable (() -> List<AnswerItem>)? = null,
+    content: @Composable BoxScope.() -> Unit,
 ) {
     ProvideTextStyle(MaterialTheme.typography.body1) {
-        Column(modifier) {
+        if (otherAnswers == null) {
             Box(
-                modifier = Modifier
+                modifier = modifier
                     .fillMaxWidth()
                     .padding(contentPadding),
                 contentAlignment = Alignment.Center,
-                content = content
+                content = content,
             )
-            Divider()
-            MoreButton(answers = otherAnswers)
+        } else {
+            Column(modifier) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(contentPadding),
+                    contentAlignment = Alignment.Center,
+                    content = content,
+                )
+                Divider()
+                MoreButton(answers = otherAnswers)
+            }
         }
+    }
+}
+
+@Composable
+private fun OverlayMoreButtonRow(
+    otherAnswers: @Composable () -> List<AnswerItem>,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Divider()
+        MoreButton(answers = otherAnswers)
     }
 }
 

@@ -57,6 +57,9 @@ class AddWheelchairAccessBusiness : OsmFilterQuestType<WheelchairAccess>() {
                 "place_of_worship",                               // religious
                 "hospital",                                       // health care
                 "brothel", "gambling", "love_hotel", "stripclub", // bad stuff
+                "events_venue", "exhibition_centre",              // events
+                "public_bath", "dojo",                            // bathing, sport
+                "social_centre",                                  // social
             ),
             "tourism" to arrayOf(
                 // common
@@ -78,7 +81,7 @@ class AddWheelchairAccessBusiness : OsmFilterQuestType<WheelchairAccess>() {
                 "indoor_play",
 
                 // name & wheelchair
-                "sports_centre", "stadium"
+                "sports_centre", "stadium", "dance"
             ),
             "office" to arrayOf(
                 // common (AddPlaceName has catchall)
@@ -87,7 +90,7 @@ class AddWheelchairAccessBusiness : OsmFilterQuestType<WheelchairAccess>() {
                 "estate_agent", "lawyer", "telecommunication", "educational_institution",
                 "association", "ngo", "it", "accountant", "property_management",
                 "bail_bond_agent", "financial_advisor", "political_party",
-                "private_investigator", "adoption_agency",
+                "private_investigator", "adoption_agency", "union", "charity",
 
                 // name & wheelchair
                 "political_party", "therapist"
@@ -98,7 +101,7 @@ class AddWheelchairAccessBusiness : OsmFilterQuestType<WheelchairAccess>() {
                 "electronics_repair", "key_cutter", "stonemason", "bookbinder",
                 "jeweller", "sailmaker", "watchmaker", "clockmaker",
                 "locksmith",  "window_construction", "signmaker", "upholsterer",
-                "electrician", "boatbuilder",
+                "electrician", "boatbuilder", "confectionery",
 
                 // name & wheelchair
                 "winery"

@@ -1,0 +1,75 @@
+{
+  "language": "en",
+  "days": {
+    "Mo": ["monday", "mondays"],
+    "Tu": ["tuesday", "tuesdays"],
+    "We": ["wednesday", "wednesdays"],
+    "Th": ["thursday", "thursdays"],
+    "Fr": ["friday", "fridays"],
+    "Sa": ["saturday", "saturdays"],
+    "Su": ["sunday", "sundays"],
+    "PH": ["public holiday", "public holidays", "bank holiday", "bank holidays", "holiday", "holidays"]
+  },
+  "shortDays": {
+    "Mo": ["mon"], "Tu": ["tue", "tues", "tu"], "We": ["wed", "weds", "we"], "Th": ["thu", "thur", "thurs", "th"], "Fr": ["fri"], "Sa": ["sat"], "Su": ["sun", "su"], "PH": ["ph"]
+  },
+  "ambiguousShortDays": ["we", "sat", "sun"],
+  "dayParts": {
+    "early": ["morning", "mornings"],
+    "late": ["afternoon", "afternoons", "evening", "evenings", "night", "nights"]
+  },
+  "months": {
+    "1": ["january", "jan"], "2": ["february", "feb"], "3": ["march", "mar"], "4": ["april", "apr"],
+    "5": ["may"], "6": ["june", "jun"], "7": ["july", "jul"], "8": ["august", "aug"],
+    "9": ["september", "sept", "sep"], "10": ["october", "oct"], "11": ["november", "nov"], "12": ["december", "dec"]
+  },
+  "ordinals": {
+    "1": ["first", "1st"], "2": ["second", "2nd"], "3": ["third", "3rd"], "4": ["fourth", "4th"], "5": ["fifth", "5th"], "-1": ["last"]
+  },
+  "terms": {
+    "daily": ["daily", "every day", "everyday", "7 days a week", "seven days a week", "all days"],
+    "weekend": ["weekend", "weekends"],
+    "workdays": ["weekdays"],
+    "workdaysAmbiguous": ["working days", "workdays"],
+    "schoolHoliday": ["school holidays", "school holiday"],
+    "fixedDay": ["christmas", "christmas eve", "christmas day", "boxing day", "new year", "new years eve", "new years day", "easter", "easter sunday", "easter monday", "good friday", "thanksgiving"],
+    "today": ["today", "yesterday"],
+    "season": ["summer", "winter", "spring", "autumn", "season", "high season", "low season"],
+    "partialMonth": ["early", "mid"],
+    "monthEnd": ["end of"],
+    "closed": ["closed", "off"],
+    "closedPeriod": ["vacation", "company holidays", "winter break", "summer break"],
+    "open": ["open", "opened"],
+    "break": ["lunch break", "break"],
+    "add": ["also", "additionally"],
+    "only": ["only", "instead"],
+    "except": ["except", "excluding", "excl"],
+    "from": ["from", "between"],
+    "until": ["to", "until", "till", "til", "thru", "through"],
+    "and": ["and"],
+    "preposition": ["on", "the", "in", "at", "every", "each"],
+    "clock": ["o clock", "oclock", "hrs"],
+    "noon": ["noon", "midday"],
+    "midnight": ["midnight"],
+    "half": [],
+    "openEnd": ["late", "open end", "close"],
+    "alwaysOpen": ["24 hours a day", "around the clock", "always open", "round the clock"],
+    "appointment": ["by appointment", "appointment", "appointments", "on request", "by arrangement"],
+    "condition": ["if", "when", "weather", "weather permitting", "in good weather"],
+    "temporary": ["until further notice", "temporarily"],
+    "approximately": ["approx", "approximately", "around", "about"],
+    "everyOther": ["every other", "every second", "every two weeks", "fortnightly", "biweekly"],
+    "inMonth": ["of the month", "of each month", "of every month", "in the month"],
+    "week": ["even weeks", "odd weeks", "calendar week", "calendar weeks"],
+    "unsupported": ["quarter", "falling on"],
+    "main": ["opening hours", "opening times", "business hours", "hours of operation", "store hours", "shop hours", "hours", "consultation hours", "office hours", "visiting hours"],
+    "department": ["restaurant", "shop", "store", "office", "library", "museum", "pharmacy", "bakery", "workshop", "garage", "pool", "gym", "pub", "branch"],
+    "side": ["kitchen", "food served", "breakfast", "brunch", "delivery", "deliveries", "pickup", "pick-up", "collection", "phone", "telephone", "phone lines", "hotline", "emergency", "atm", "reception", "check in", "check out", "last admission", "last entry", "last orders", "last call", "happy hour", "tours", "guided tours", "self service", "drive-through"],
+    "otherPurpose": ["parking", "parking fee", "pay and display", "tariff", "no stopping", "no parking", "loading zone", "loading only", "timetable", "departures", "arrivals", "quiet hours", "bus lane"],
+    "lunch": ["lunch", "lunch menu"],
+    "unit": ["year", "years", "month", "months", "day", "days", "week", "weeks", "minutes", "mins", "hour", "miles", "mph", "people", "persons", "children", "adults", "adult", "child"],
+    "phone": ["tel", "phone number", "call", "mobile", "cell"],
+    "address": ["street", "road", "avenue", "room", "floor"],
+    "ignored": ["we are", "we re", "we will", "we have", "we open", "we close", "we do", "do not", "do you", "so we", "so that", "closes", "opens", "sundae"]
+  }
+}

@@ -14,6 +14,7 @@ val sceeddOAuthClientId = oauthClientIdProperty("app.sceedd.oauth2ClientId")
 val sceeddOAuthClientIdTest = oauthClientIdProperty("app.sceedd.oauth2ClientIdTest")
 
 android {
+    testOptions.unitTests.isIncludeAndroidResources = true
     namespace = "de.westnordost.streetcomplete.app"
     compileSdk {
         version = release(37) {
@@ -34,7 +35,7 @@ android {
         minSdk = 25
         targetSdk = 37
         // Bump for each published SCEE-dd APK so Android treats it as an in-place update.
-        versionCode = 6510
+        versionCode = 6511
         versionName = providers.gradleProperty("app.streetcomplete.versionName").get()
 
         // no x86: the MapLibre Compose runtime has no x86 build, and other native libraries must
@@ -90,6 +91,12 @@ android {
             buildConfigField("boolean", "APPLICATION_DEBUG", "true")
             matchingFallbacks += listOf("debug", "release")
         }
+        // Test only: legacyDebug with a fake OpenRouter client (src/photoTagFake). Never use for release.
+        create("photoTagFake") {
+            initWith(getByName("legacyDebug"))
+            applicationIdSuffix = ".phototagfake"
+            matchingFallbacks += listOf("debug", "release")
+        }
         // Local release-like build with a separate data directory.
         create("perf") {
             initWith(getByName("release"))
@@ -113,6 +120,15 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
+    packaging {
+        jniLibs {
+            // compress native libraries, otherwise the text recognition would add 60 MB to the APK
+            useLegacyPackaging = true
+            // text recognition is not offered on 32-bit devices, see PaddleTextRecognizer
+            excludes += "lib/armeabi-v7a/libonnxruntime*.so"
+        }
+    }
+
     bundle {
         language {
             enableSplit = false
@@ -121,6 +137,8 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
     implementation(project(":app"))
 
     // Kotlin
@@ -137,6 +155,7 @@ dependencies {
     implementation(libs.compose.material)
     implementation(libs.compose.resources)
     add("legacyDebugImplementation", libs.androidx.compose.uiTooling)
+    add("photoTagFakeImplementation", libs.ktor.client.mock)
 
     // location
     implementation(libs.maplibre.location)

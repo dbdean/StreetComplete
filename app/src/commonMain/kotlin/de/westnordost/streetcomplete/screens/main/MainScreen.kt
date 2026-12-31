@@ -6,7 +6,12 @@ import de.westnordost.streetcomplete.data.osm.mapdata.LatLon
 import de.westnordost.streetcomplete.data.osm.edits.create.CreateNodeAction
 import de.westnordost.streetcomplete.data.osm.edits.addNodeEdit
 import de.westnordost.osmfeatures.FeatureDictionary
+import de.westnordost.streetcomplete.data.meta.CountryInfos
+import de.westnordost.streetcomplete.data.poi_photo_ai.photoTagAiAvailable
+import de.westnordost.streetcomplete.data.preferences.OpenRouterApiKeyStore
 import de.westnordost.streetcomplete.data.search.*
+import de.westnordost.streetcomplete.util.countryboundaries.CountryBoundaries
+import org.koin.core.qualifier.named
 import de.westnordost.streetcomplete.ui.LocalAppLocale
 import de.westnordost.streetcomplete.ui.common.NonPredictiveBackHandler
 import de.westnordost.streetcomplete.screens.main.map.layers.SearchTargetLayer
@@ -33,7 +38,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import de.westnordost.streetcomplete.data.routing.RoutingProfile
 import de.westnordost.streetcomplete.screens.main.map.layers.pedestrianRouteColor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -146,10 +155,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import de.westnordost.osmfeatures.GeometryType
-import de.westnordost.streetcomplete.data.meta.CountryInfos
-import de.westnordost.streetcomplete.data.meta.get
-import de.westnordost.streetcomplete.util.countryboundaries.CountryBoundaries
-import org.koin.core.qualifier.named
 import de.westnordost.streetcomplete.data.meta.get
 import de.westnordost.streetcomplete.osm.places.POPULAR_PLACE_FEATURE_IDS
 import androidx.compose.ui.input.key.Key
@@ -234,9 +239,12 @@ fun MainScreen(
     val layoutDirection = LocalLayoutDirection.current
     // The upper controls are 48dp high with 4dp outer padding; leave a clear gap below.
     val routeInfoTop = 76.dp
+    // Profile row is always shown; while recalculating, keep room for the previous alternatives too.
+    val routeInfoTall = routingState.routes.size > 1 ||
+        (routingState.loading && routingState.routes.isNotEmpty())
     val routeInfoMaxHeight = minOf(
         with(density) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.35f,
-        if (routingState.routes.size > 1) 160.dp else 80.dp,
+        if (routeInfoTall) 220.dp else 132.dp,
     )
     val routeCameraTop = routeInfoTop + routeInfoMaxHeight + 12.dp +
         with(density) { WindowInsets.safeDrawing.getTop(density).toDp() }
@@ -259,6 +267,8 @@ fun MainScreen(
     val visibleQuestsSource: VisibleQuestsSource = koinInject()
     var showAddPoiDialog by remember { mutableStateOf(false) }
     var addPoiSelection by remember { mutableStateOf<Pair<de.westnordost.osmfeatures.Feature, LatLon>?>(null) }
+    val openRouterApiKeyStore: OpenRouterApiKeyStore = koinInject()
+    val showMapPhotoTagAiButton = photoTagAiAvailable(prefs, openRouterApiKeyStore)
     val isCreateNodeEnabled by remember { derivedStateOf { selectedOverlay?.isCreateNodeEnabled == true } }
 
     val isAutoSync by viewModel.isAutoSync.collectAsState()
@@ -295,6 +305,7 @@ fun MainScreen(
     var shownMessage by remember { mutableStateOf<Message?>(null) }
     var showToast by remember { mutableStateOf<Toast?>(null) }
     var showMapContextMenu by remember { mutableStateOf(false) }
+    var showRouteManage by remember { mutableStateOf(false) }
     // retained while the context menu is dismissed so that it does not move during its exit animation
     var lastMapLongClick by remember { mutableStateOf<MapClick?>(null) }
     var lastQuestSolved by remember { mutableStateOf<QuestSolvedEvent?>(null) }
@@ -310,6 +321,7 @@ fun MainScreen(
     }
 
     var pendingSheetSelection by remember { mutableStateOf<MainSheetSelection?>(null) }
+    var photoTagAddressPickCallback by remember { mutableStateOf<((LatLon) -> Unit)?>(null) }
 
     val sheetSelection = sheet.selection
     val shownBottomSheet = sheet.shownBottomSheet
@@ -366,6 +378,9 @@ fun MainScreen(
             gpxTrack = gpxTrack,
             pedestrianRoutes = routingState.routes,
             selectedPedestrianRoute = routingState.selectedIndex,
+            routeStart = routingState.planned?.start ?: routingState.pendingStart,
+            routeStops = routingState.planned?.stops.orEmpty(),
+            routeDestination = routingState.planned?.destination,
             customGeoJson = customGeoJson,
             shownBottomSheet = shownBottomSheet,
             selectedEdit = sheet.shownEdit,
@@ -395,7 +410,8 @@ fun MainScreen(
     LaunchedEffect(routingState.routes) {
         routingState.routes.firstOrNull()?.let { route ->
             cameraState.showRoute(
-                ElementPolylinesGeometry(routingState.routes.map { it.points }, route.points.first()),
+                // include the picked waypoints: the line may end on a road away from them
+                ElementPolylinesGeometry(routingState.routes.map { it.points } + listOfNotNull(routingState.waypoints?.positions), route.points.first()),
                 DpPadding(left = 48.dp, right = 48.dp, top = routeCameraTop, bottom = 100.dp),
             )
         }
@@ -410,13 +426,37 @@ fun MainScreen(
 
     //region actions
 
+    /** "Route here" from the map or the search: continues from a start picked on the map, otherwise
+     *  starts at the current GPS position, which must be valid and recent. */
     fun routeHere(destination: LatLon?) {
-        val start = runCatching { location?.position?.toLatLon() }.getOrNull()
-        if (location == null) showToast = Toast.RouteNoLocation
-        else if (start == null || !start.isRoutingCoordinateValid() || routingLocationMark?.elapsedNow()?.let { it < 0.milliseconds || it > 2.minutes } != false) {
-            showToast = Toast.RouteStaleLocation
+        var start: LatLon? = null
+        if (routing.state.value.manualStart == null) {
+            start = runCatching { location?.position?.toLatLon() }.getOrNull()
+            if (location == null) { showToast = Toast.RouteNoLocation; return }
+            if (start == null || !start.isRoutingCoordinateValid() || routingLocationMark?.elapsedNow()?.let { it < 0.milliseconds || it > 2.minutes } != false) {
+                showToast = Toast.RouteStaleLocation
+                return
+            }
+        }
+        if (!viewModel.isConnected) showToast = Toast.Offline
+        else if (destination != null && destination.isRoutingCoordinateValid()) routing.routeTo(destination, start)
+    }
+
+    /** "Route from here": with an active route, recalculates it from the new start; otherwise only
+     *  marks the start until a destination is chosen. Works without a GPS fix. */
+    fun routeFromHere(position: LatLon?) {
+        if (position == null || !position.isRoutingCoordinateValid()) return
+        if (routing.state.value.planned == null) {
+            routing.setStart(position)
+            showToast = Toast.RouteStartSet
         } else if (!viewModel.isConnected) showToast = Toast.Offline
-        else if (destination != null && destination.isRoutingCoordinateValid()) routing.start(start, destination)
+        else routing.setStart(position)
+    }
+
+    fun addRouteStop(position: LatLon?) {
+        if (position == null || !position.isRoutingCoordinateValid()) return
+        if (!viewModel.isConnected) showToast = Toast.Offline
+        else routing.addStop(position)
     }
 
     fun getOffset(position: LatLon): Offset? =
@@ -598,6 +638,7 @@ fun MainScreen(
         val request = mainLocationRequest(prefs)
         val updates = if (request != null) locationProvider.updates(request) else locationProvider.updates()
         val throttle = mainLocationUpdateThrottle(prefs)
+        locationState = LocationState.SEARCHING
         updates.collect { event ->
             when (event) {
                 is LocationEvent.Update -> {
@@ -628,7 +669,8 @@ fun MainScreen(
                         LocationUnavailableReason.ServicesDisabled -> LocationState.ALLOWED
                         LocationUnavailableReason.TemporarilyUnavailable -> LocationState.SEARCHING
                         LocationUnavailableReason.PermissionDenied -> LocationState.DENIED
-                        else -> null // unsupported or unclassified
+                        LocationUnavailableReason.Unsupported -> null
+                        else -> null // unclassified
                     }
 
                     tracks.clear()
@@ -833,6 +875,9 @@ fun MainScreen(
                     viewModel = viewModel,
                     camera = mapState.cameraPosition,
                     onClickSearch = if (!sheet.isOpen) ({ showSearchTargetActions = false; placeSearch.open() }) else null,
+                    onClickPhotoTagAi = if (!sheet.isOpen && showMapPhotoTagAiButton) ({
+                        sheet.show(MainSheetSelection.PhotoTags)
+                    }) else null,
                 )
             },
         )
@@ -865,9 +910,25 @@ fun MainScreen(
                 Column(Modifier.heightIn(max = routeInfoMaxHeight)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val activeProfile = routingState.pendingProfile ?: routingState.profile
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        for (profile in RoutingProfile.entries) {
+                            val selected = profile == activeProfile
+                            val label = routingProfileLabel(profile)
+                            IconButton(
+                                onClick = { routing.setProfile(profile) },
+                                modifier = Modifier.size(40.dp)
+                                    .background(if (selected) MaterialTheme.colors.primary.copy(alpha = 0.12f)
+                                        else androidx.compose.ui.graphics.Color.Transparent)
+                                    .semantics { contentDescription = label },
+                            ) {
+                                Image(painterResource(routingProfileIcon(profile)), null, Modifier.size(28.dp))
+                            }
+                        }
+                    }
                     if (routingState.loading) {
                         LinearProgressIndicator()
-                        Text(stringResource(Res.string.route_loading))
+                        Text(routingLoadingLabel(activeProfile))
                     }
                     for ((index, route) in routingState.routes.withIndex()) {
                         val questState = routeQuestStates.getOrNull(index)?.takeIf { it.points == route.points }
@@ -885,7 +946,7 @@ fun MainScreen(
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
                                     Spacer(Modifier.size(6.dp))
                                 }
-                                Text(stringResource(Res.string.route_summary, routeDistance(route.distanceMeters), routeMinutes(route.durationSeconds)),
+                                Text(routingSummaryLabel(routingState.profile, route.distanceMeters, route.durationSeconds),
                                     fontWeight = if (multiple && selected) FontWeight.Bold else FontWeight.Normal)
                             }
                             if (questState != null) {
@@ -908,25 +969,43 @@ fun MainScreen(
                             }
                         }
                     }
+                    if (routingState.planned != null) {
+                        TextButton(onClick = { showRouteManage = true }) { Text(stringResource(Res.string.route_manage)) }
+                    }
                 }
             }
         }
 
-        if (searchState.open && !sheet.isOpen) {
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = Alignment.TopCenter) {
+        val photoTagSearchOpen = photoTagAddressPickCallback != null
+        if (searchState.open && (!sheet.isOpen || photoTagSearchOpen)) {
+            val searchPanelModifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .let { if (photoTagSearchOpen) it.zIndex(24f) else it }
+            Box(searchPanelModifier, contentAlignment = Alignment.TopCenter) {
                 PlaceSearchPanel(searchState,
                     onQuery = { text ->
                         val camera = mapState.cameraPosition
                         placeSearch.update(PhotonQuery(text, camera.center.toLatLon(), camera.zoom, searchLanguage))
                     },
-                    onClose = placeSearch::close,
+                    onClose = {
+                        photoTagAddressPickCallback = null
+                        placeSearch.close()
+                    },
                     onRetry = placeSearch::retry,
                     onSelect = { place ->
-                        placeSearch.select(place)
-                        showSearchTargetActions = true
-                        val camera = mapState.cameraPosition
-                        cameraState.moveTo(camera.copy(center = place.position.toPosition(), zoom = place.zoom,
-                            pitch = 0.0, padding = DpPadding.Zero))
+                        val pick = photoTagAddressPickCallback
+                        if (pick != null) {
+                            pick(place.position)
+                            photoTagAddressPickCallback = null
+                            placeSearch.close()
+                            scope.launch { cameraState.focus(place.position, sheetPadding) }
+                        } else {
+                            placeSearch.select(place)
+                            showSearchTargetActions = true
+                            val camera = mapState.cameraPosition
+                            cameraState.moveTo(camera.copy(center = place.position.toPosition(), zoom = place.zoom,
+                                pitch = 0.0, padding = DpPadding.Zero))
+                        }
                     })
             }
         }
@@ -1000,6 +1079,21 @@ fun MainScreen(
                         onSetMapOverlay = { if (id == sheet.id) sheet.formMapOverlay = it },
                         onSetOverlayVisible = { if (id == sheet.id) formOverlayVisible = it },
                         lastMapClick = sheet.lastMapClick,
+                        userGps = location?.position?.toLatLon(),
+                        userGpsTimeMs = location?.measuredAt?.toEpochMilliseconds(),
+                        onFocusMap = { pos -> cameraState.focus(pos, sheetPadding) },
+                        onPhotoTagRetainMapPosition = cameraState::retainSavedPhotoPosition,
+                        onPhotoTagFinalFocus = { cameraState.focus(it, DpPadding.Zero) },
+                        onPhotoTagAddressSearch = { prefill, onPicked ->
+                            photoTagAddressPickCallback = onPicked
+                            placeSearch.open()
+                            val camera = mapState.cameraPosition
+                            if (prefill.isNotBlank()) {
+                                placeSearch.update(
+                                    PhotonQuery(prefill, camera.center.toLatLon(), camera.zoom, searchLanguage),
+                                )
+                            }
+                        },
                     )
                     }
                 }
@@ -1018,8 +1112,11 @@ fun MainScreen(
         },
         onClickCreateTrack = { tracks.startRecording() },
         onClickRouteHere = { routeHere(lastMapLongClick?.position) },
+        onClickRouteFromHere = { routeFromHere(lastMapLongClick?.position) },
+        onClickAddStop = { addRouteStop(lastMapLongClick?.position) },
+        canAddStop = routingState.planned != null,
         onClickRemoveRoute = { routeQuests.setRoute(emptyList()); routing.clear() },
-        canRemoveRoute = routingState.route != null || routingState.loading,
+        canRemoveRoute = routingState.route != null || routingState.loading || routingState.pendingStart != null,
         isOpenLocationAvailable = mapAppLauncher.isAvailable(),
         onClickOpenLocation = {
             lastMapLongClick?.let { mapAppLauncher.openAt(it.position, mapState.cameraPosition.zoom) }
@@ -1084,11 +1181,11 @@ fun MainScreen(
             feature = feature,
             position = placementPosition,
             submitPosition = { getCrosshairPosition(addPoiAnchorPadding) },
-            onAdd = {
+            onAdd = { node ->
                 mainBottomSheetViewModel.submitEdit(
                     addNodeEdit,
-                    ElementPointGeometry(it.position),
-                    CreateNodeAction(it.position, it.tags),
+                    ElementPointGeometry(node.position),
+                    CreateNodeAction(node.position, node.tags),
                 )
                 closeAddPoi()
             },
@@ -1096,6 +1193,7 @@ fun MainScreen(
             onSetMapMarkers = { sheet.formMarkers = it.toList() },
         )
     }
+
 
     if (textIntentUri != null) {
         AlertDialog(
@@ -1120,6 +1218,22 @@ fun MainScreen(
     //endregion
 
     //region dialogs and toast popups
+
+    val managedRoute = routingState.planned
+    LaunchedEffect(managedRoute == null) { if (managedRoute == null) showRouteManage = false }
+    if (showRouteManage && managedRoute != null) {
+        RouteManageDialog(
+            waypoints = managedRoute,
+            onDismissRequest = { showRouteManage = false },
+            onPlan = { stops ->
+                showRouteManage = false
+                if (stops != managedRoute.stops) {
+                    if (!viewModel.isConnected) showToast = Toast.Offline
+                    else routing.setStops(stops)
+                }
+            },
+        )
+    }
 
     routeDownloadConfirmation?.let { request ->
         ConfirmationDialog(
@@ -1242,6 +1356,34 @@ fun MainScreen(
     //endregion
 }
 
+@Composable
+private fun routingProfileLabel(profile: RoutingProfile): String = stringResource(when (profile) {
+    RoutingProfile.Foot -> Res.string.route_profile_foot
+    RoutingProfile.Bicycle -> Res.string.route_profile_bicycle
+    RoutingProfile.Car -> Res.string.route_profile_car
+})
+
+private fun routingProfileIcon(profile: RoutingProfile) = when (profile) {
+    RoutingProfile.Foot -> Res.drawable.quest_pedestrian
+    RoutingProfile.Bicycle -> Res.drawable.quest_bicycle
+    RoutingProfile.Car -> Res.drawable.quest_car
+}
+
+@Composable
+private fun routingLoadingLabel(profile: RoutingProfile): String = stringResource(when (profile) {
+    RoutingProfile.Foot -> Res.string.route_loading
+    RoutingProfile.Bicycle -> Res.string.route_loading_bicycle
+    RoutingProfile.Car -> Res.string.route_loading_car
+})
+
+@Composable
+private fun routingSummaryLabel(profile: RoutingProfile, distanceMeters: Double, durationSeconds: Double) =
+    stringResource(when (profile) {
+        RoutingProfile.Foot -> Res.string.route_summary
+        RoutingProfile.Bicycle -> Res.string.route_summary_bicycle
+        RoutingProfile.Car -> Res.string.route_summary_car
+    }, routeDistance(distanceMeters), routeMinutes(durationSeconds))
+
 /** Reads the user's GPX track and custom geometry, as far as the settings show them. The loaders are parameters for tests. */
 internal suspend fun reloadMapExtras(
     prefs: Preferences,
@@ -1264,6 +1406,7 @@ private enum class Toast {
     NoLocation,
     RouteNoLocation,
     RouteStaleLocation,
+    RouteStartSet,
     ImpreciseNote,
     GpxLoadingError
 }
@@ -1273,6 +1416,7 @@ private val Toast.messageResource: StringResource get() =  when (this) {
     Toast.NoLocation -> Res.string.no_gps_no_quests
     Toast.RouteNoLocation -> Res.string.route_no_location
     Toast.RouteStaleLocation -> Res.string.route_stale_location
+    Toast.RouteStartSet -> Res.string.route_start_set
     Toast.ImpreciseNote -> Res.string.create_new_note_unprecise
     Toast.Offline -> Res.string.offline
     Toast.TeamModeActive -> Res.string.team_mode_active

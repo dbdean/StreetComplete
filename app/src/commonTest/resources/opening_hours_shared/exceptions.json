@@ -1,0 +1,114 @@
+{
+  "15-1": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "15-2": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "15-3": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "15-4": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "15-6": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "24-1": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "24-2": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "24-3": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "24-4": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "24-5": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "24-6": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "N-59": {
+    "kind": "not_applicable",
+    "reason": "Input is an HTML fragment. There is no HTML on photographed signs, the layout is given by the position of the texts instead."
+  },
+  "N-25": {
+    "kind": "no_value",
+    "reason": "Expects that a question of the browser tool has been answered. The app does not ask but fills in nothing if something is ambiguous."
+  },
+  "N-26": {
+    "kind": "no_value",
+    "reason": "Expects that a question of the browser tool has been answered. The app does not ask but fills in nothing if something is ambiguous."
+  },
+  "N-31": {
+    "kind": "no_value",
+    "reason": "Expects that a question of the browser tool has been answered. The app does not ask but fills in nothing if something is ambiguous."
+  },
+  "N-35": {
+    "kind": "no_value",
+    "reason": "Expects that a question of the browser tool has been answered. The app does not ask but fills in nothing if something is ambiguous."
+  },
+  "N-36": {
+    "kind": "no_value",
+    "reason": "Expects that a question of the browser tool has been answered. The app does not ask but fills in nothing if something is ambiguous."
+  },
+  "N-52": {
+    "kind": "not_applicable",
+    "reason": "Input is OSM syntax for the expert mode of the browser tool, which does not exist in the app."
+  },
+  "N-53": {
+    "kind": "not_applicable",
+    "reason": "Input is OSM syntax for the expert mode of the browser tool, which does not exist in the app."
+  },
+  "N-54": {
+    "kind": "not_applicable",
+    "reason": "Input is OSM syntax for the expert mode of the browser tool, which does not exist in the app."
+  },
+  "N-55": {
+    "kind": "not_applicable",
+    "reason": "Input is OSM syntax for the expert mode of the browser tool, which does not exist in the app."
+  },
+  "N-56": {
+    "kind": "not_applicable",
+    "reason": "Input is OSM syntax for the expert mode of the browser tool, which does not exist in the app."
+  },
+  "N-57": {
+    "kind": "not_applicable",
+    "reason": "Input is OSM syntax for the expert mode of the browser tool, which does not exist in the app."
+  },
+  "20-6": {
+    "kind": "no_value",
+    "reason": "OSM syntax. Words like sunrise are not known to the interpreter, the editor cannot display them either."
+  },
+  "N-15": {
+    "kind": "no_value",
+    "reason": "The browser tool asks whether the text is OSM syntax. The app always reads it as text and reports the conflict."
+  },
+  "N-38": {
+    "kind": "no_value",
+    "reason": "The app reports the single date, which the editor cannot display, before it looks at the night before it."
+  },
+  "N-50": {
+    "kind": "other_notation",
+    "reason": "OSM syntax is kept as is by the browser tool. The editor always separates rules for different days with a semicolon."
+  },
+  "OCR-12": {
+    "kind": "no_value",
+    "reason": "Consists only of prices. The app reports that there are no opening hours instead of asking for days and times."
+  }
+}

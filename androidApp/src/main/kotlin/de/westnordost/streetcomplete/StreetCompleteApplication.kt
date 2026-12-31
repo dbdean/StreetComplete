@@ -3,14 +3,17 @@ package de.westnordost.streetcomplete
 import android.app.ActivityManager
 import android.app.ActivityManager.MemoryInfo
 import android.app.Application
+import android.content.Context
 import android.content.res.Configuration
 import androidx.core.content.getSystemService
 import de.westnordost.streetcomplete.data.CacheTrimmer
 import de.westnordost.streetcomplete.data.StreetCompleteDatabaseConfigurator
 import de.westnordost.streetcomplete.data.user.OsmAuthConfig
 import de.westnordost.streetcomplete.screens.settings.LAST_KNOWN_DB_VERSION
+import de.westnordost.streetcomplete.ui.opening_hours_photo.OpeningHoursPhotoFiles
 import de.westnordost.streetcomplete.util.error_reporting.CrashReportsUncaughtExceptionHandler
 import de.westnordost.streetcomplete.util.logs.Log
+import de.westnordost.streetcomplete.util.ocr.OnnxRuntimePrivacy
 import org.koin.android.ext.android.inject
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.workmanager.koin.workManagerFactory
@@ -23,8 +26,16 @@ class StreetCompleteApplication : Application() {
     private val applicationInitializer: ApplicationInitializer by inject()
     private val appLocaleUpdater: AppLocaleUpdater by inject()
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        // must happen before anything else
+        OnnxRuntimePrivacy.disableTelemetry()
+    }
+
     override fun onCreate() {
         super.onCreate()
+        de.westnordost.streetcomplete.ui.util.photo.PhotoCameraSession.cleanAbandoned(cacheDir)
+        OpeningHoursPhotoFiles.deleteAbandoned(cacheDir)
 
         ApplicationConstants.DEBUG = de.westnordost.streetcomplete.app.BuildConfig.APPLICATION_DEBUG
         ApplicationConstants.NAME = de.westnordost.streetcomplete.app.BuildConfig.APPLICATION_USER_AGENT_NAME

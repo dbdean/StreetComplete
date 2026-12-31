@@ -1,0 +1,18 @@
+{
+  "days": {
+    "Mo": ["lundi", "lundis", "lunedi", "lunes", "maandag", "segunda-feira", "poniedzialek", "pondeli", "mandag"],
+    "Tu": ["mardi", "mardis", "martedi", "martes", "dinsdag", "terca-feira", "wtorek", "utery", "tirsdag"],
+    "We": ["mercredi", "mercredis", "mercoledi", "miercoles", "woensdag", "quarta-feira", "sroda", "streda", "onsdag"],
+    "Th": ["jeudi", "jeudis", "giovedi", "jueves", "donderdag", "quinta-feira", "czwartek", "ctvrtek", "torsdag"],
+    "Fr": ["vendredi", "vendredis", "venerdi", "viernes", "vrijdag", "sexta-feira", "piatek", "patek", "fredag"],
+    "Sa": ["samedi", "samedis", "sabato", "sabado", "zaterdag", "sobota", "lordag"],
+    "Su": ["dimanche", "dimanches", "domenica", "domingo", "zondag", "niedziela", "nedele", "sondag"],
+    "PH": ["jours feries", "festivi", "festivos", "feestdagen", "feriados"]
+  },
+  "shortDays": {
+    "Mo": ["lun", "ma"], "Tu": ["mar"], "We": ["mer", "mie", "mier"], "Th": ["jeu", "gio", "jue"], "Fr": ["ven", "vie"], "Sa": ["sam", "sab"], "Su": ["dim", "dom"]
+  },
+  "terms": {
+    "foreignTerm": ["horaires", "heures d ouverture", "ferme", "ouvert", "tous les jours", "orari", "orario", "orario di apertura", "chiuso", "aperto", "tutti i giorni", "horario", "cerrado", "abierto", "todos los dias", "openingstijden", "gesloten", "dagelijks", "godziny otwarcia", "nieczynne", "oteviraci doba", "zavreno"]
+  }
+}

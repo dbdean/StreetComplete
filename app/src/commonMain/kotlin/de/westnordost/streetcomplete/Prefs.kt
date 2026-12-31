@@ -46,6 +46,8 @@ object Prefs {
     const val MAIN_MENU_FULL_GRID = "main_menu_full_grid"
     const val CREATE_POI_RECENT_FEATURE_IDS = "create_poi_recent_feature_ids"
     const val DYNAMIC_QUEST_CREATION = "dynamic_quest_creation"
+    /** Persisted revision for one-off [AddCyclewaySurfaceColour] quest DB refresh after logic changes. */
+    const val ADD_CYCLEWAY_SURFACE_COLOUR_QUEST_LOGIC_REVISION = "add_cycleway_surface_colour_quest_logic_revision"
     /** Expert only: ask quests in all countries, for quest types that explicitly allow it */
     const val OVERRIDE_COUNTRY_RESTRICTIONS = "override_country_restrictions"
     const val QUEST_MONITOR = "quest_monitor"
@@ -75,6 +77,8 @@ object Prefs {
     const val CREATE_NODE_SHOW_KEYBOARD = "create_node_show_keyboard"
     const val UPDATE_LOCAL_STATISTICS = "update_local_statistics"
     const val HIDE_OVERLAY_QUESTS = "hide_overlay_quests"
+    /** Skip optional "are you sure?" dialogs after selecting certain quest answers. Default off. */
+    const val SKIP_QUEST_ANSWER_CONFIRMATIONS = "skip_quest_answer_confirmations"
     const val MAIN_MENU_SWITCH_PRESETS = "main_menu_switch_presets"
     const val DISABLE_NAVIGATION_MODE = "disable_navigation_mode"
     const val TEMP_LOGGER = "temp_logger"
@@ -83,4 +87,12 @@ object Prefs {
     const val REALLY_ALL_NOTES = "really_all_notes"
     const val ROTATE_WHILE_ZOOMING = "rotate_while_zooming"
     const val ROTATE_ANGLE_THRESHOLD = "rotate_angle_threshold"
+    /** Photo AI tag extraction (OpenRouter BYOK). Default off. */
+    const val POI_PHOTO_AI_ENABLED = "poi_photo_ai_enabled"
+    const val POI_PHOTO_AI_MODEL = "poi_photo_ai_model"
+    const val POI_PHOTO_AI_DISCLOSURE_ACCEPTED = "poi_photo_ai_disclosure_accepted"
+    /** Privacy notice v2 (includes automatic place search). Requires re-acceptance once. */
+    const val POI_PHOTO_AI_DISCLOSURE_V2_ACCEPTED = "poi_photo_ai_disclosure_v2_accepted"
+    const val POI_PHOTO_AI_ECB_USD_PER_EUR = "poi_photo_ai_ecb_usd_per_eur"
+    const val POI_PHOTO_AI_ECB_USD_PER_EUR_AT = "poi_photo_ai_ecb_usd_per_eur_at"
 }

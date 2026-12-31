@@ -11,7 +11,7 @@ import de.westnordost.streetcomplete.util.Listeners
  * references.
  * This removes the need for callers to store the reference to the settings listener strongly.
  */
-open class RetainedObservableSettings(
+class RetainedObservableSettings(
     private val delegate: ObservableSettings
 ) : ObservableSettings by delegate {
 
@@ -63,10 +63,4 @@ open class RetainedObservableSettings(
 
     override fun addBooleanOrNullListener(key: String, callback: (Boolean?) -> Unit): SettingsListener =
         retained(delegate.addBooleanOrNullListener(key, callback))
-}
-
-class RetainedSettingsWithSnapshot(
-    private val delegate: SettingsWithSnapshot
-) : RetainedObservableSettings(delegate), SettingsWithSnapshot {
-    override val all: Map<String, *> get() = delegate.all
 }

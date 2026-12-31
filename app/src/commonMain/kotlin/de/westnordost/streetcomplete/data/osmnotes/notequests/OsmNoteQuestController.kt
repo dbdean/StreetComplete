@@ -69,7 +69,7 @@ class OsmNoteQuestController(
         userLoginSource.addListener(userLoginStatusListener)
         // a lot of notes become visible/invisible if this option is changed
         prefs.onAllShowNotesChanged { onInvalidated() }
-        prefs.prefs.addStringListener(Prefs.HIDE_NOTES_BY_USERS, "") { reloadBlocks() }
+        prefs.onHideNotesByUsersChanged { reloadBlocks() }
         reloadBlocks()
     }
 

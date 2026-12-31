@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.russhwolf.settings.ObservableSettings
 import de.westnordost.streetcomplete.data.preferences.AndroidPreferenceStore
+import de.westnordost.streetcomplete.data.preferences.OpenRouterApiKeyStore
 import de.westnordost.streetcomplete.data.preferences.SettingsWithSnapshot
 import de.westnordost.osmfeatures.FeatureDictionary
 import de.westnordost.osmfeatures.create
@@ -33,6 +34,8 @@ import de.westnordost.streetcomplete.ui.util.measure.AndroidArSupportChecker
 import de.westnordost.streetcomplete.ui.util.measure.ArSupportChecker
 import de.westnordost.streetcomplete.util.error_reporting.CrashReportHolder
 import de.westnordost.streetcomplete.util.error_reporting.CrashReportsUncaughtExceptionHandler
+import de.westnordost.streetcomplete.util.ocr.PaddleTextRecognizer
+import de.westnordost.streetcomplete.util.ocr.TextRecognizer
 import de.westnordost.streetcomplete.util.sound.AndroidSoundEffectPlayer
 import de.westnordost.streetcomplete.util.sound.SoundEffectPlayer
 import kotlinx.io.asSource
@@ -131,6 +134,10 @@ val androidModule = module {
 
     single<SoundEffectPlayer> { AndroidSoundEffectPlayer(androidContext(), COMPOSE_FILES_DIR) }
 
+    // text recognition in photos
+
+    single<TextRecognizer> { PaddleTextRecognizer(androidContext()) }
+
     // connection availability
 
     factory<ActiveNetworkConnection> { AndroidActiveNetworkConnection(androidContext()) }
@@ -161,4 +168,6 @@ val androidModule = module {
             androidContext().resources.displayMetrics.density
         )
     }
+
+    single { OpenRouterApiKeyStore(androidContext()) }
 }

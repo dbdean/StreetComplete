@@ -66,6 +66,15 @@ private val RuleType.isClosed: Boolean get() =
 fun String.toRepresentableHierarchicOpeningHours(): HierarchicOpeningHours? =
     toOpeningHoursOrNull(lenient = true)?.toHierarchicOpeningHours()
 
+/** The opening hours to be tagged if a user confirmed that the existing ones are (still) correct.
+ *
+ *  Unlike when converting back and forth from [HierarchicOpeningHours], neither the order of the
+ *  rules nor how they are connected changes, so they certainly still mean the same. At most the
+ *  syntax is corrected. */
+fun String.toConfirmedOpeningHours(): String =
+    if (toOpeningHoursOrNull(lenient = false) != null) this
+    else toOpeningHoursOrNull(lenient = true)?.toString() ?: this
+
 /** Syntactically valid opening hours that the quest editor cannot display. */
 fun String.isValidButUnrepresentableOpeningHours(): Boolean {
     val parsed = toOpeningHoursOrNull(lenient = true) ?: return false

@@ -23,6 +23,7 @@ import de.westnordost.streetcomplete.data.osm.osmquests.QuestAction
 import de.westnordost.streetcomplete.data.user.achievements.EditTypeAchievement.CITIZEN
 import de.westnordost.streetcomplete.osm.Tags
 import de.westnordost.streetcomplete.osm.opening_hours.isSupported
+import de.westnordost.streetcomplete.osm.opening_hours.toConfirmedOpeningHours
 import de.westnordost.streetcomplete.osm.opening_hours.toOpeningHours
 import de.westnordost.streetcomplete.osm.places.isPlaceOrDisusedPlace
 import de.westnordost.streetcomplete.osm.updateCheckDateForKey
@@ -106,7 +107,7 @@ mapOf(
         "estate_agent", "lawyer", "telecommunication", "educational_institution",
         "association", "ngo", "it", "accountant", "property_management",
         "bail_bond_agent", "financial_advisor", "political_party",
-        "private_investigator", "adoption_agency",
+        "private_investigator", "adoption_agency", "union", "charity",
     ),
     "craft" to arrayOf(
         // common
@@ -114,7 +115,7 @@ mapOf(
         "electronics_repair", "key_cutter", "stonemason", "bookbinder",
         "jeweller", "sailmaker", "watchmaker", "clockmaker",
         "locksmith",  "window_construction", "signmaker", "upholsterer",
-        "electrician", "boatbuilder",
+        "electrician", "boatbuilder", "confectionery",
     ),
     "healthcare" to arrayOf(
         // common
@@ -234,10 +235,10 @@ mapOf(
             // don't delete current opening hours: these may be the correct hours, they are just not visible anywhere on the door
         } else {
             val openingHoursString = when (answer) {
-                is RegularOpeningHours      -> answer.hours.toOpeningHours().toString()
+                is RegularOpeningHours      -> answer.hours.toOpeningHours(tags["opening_hours"]).toString()
                 is AlwaysOpen               -> "24/7"
                 is DescribeOpeningHours     -> "\"" + answer.text.replace("\"", "") + "\""
-                is UnchangedOpeningHours    -> answer.openingHours
+                is UnchangedOpeningHours    -> answer.openingHours.toConfirmedOpeningHours()
                 NoOpeningHoursSign          -> throw IllegalStateException()
             }
             tags.updateWithCheckDate("opening_hours", openingHoursString)

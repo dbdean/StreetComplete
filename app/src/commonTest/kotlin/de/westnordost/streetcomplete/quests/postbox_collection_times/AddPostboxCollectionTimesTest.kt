@@ -8,6 +8,7 @@ import de.westnordost.streetcomplete.osm.opening_hours.Months
 import de.westnordost.streetcomplete.osm.opening_hours.Times
 import de.westnordost.streetcomplete.osm.opening_hours.Weekdays
 import de.westnordost.streetcomplete.quests.answerApplied
+import de.westnordost.streetcomplete.quests.contract.answeredTags
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -19,6 +20,14 @@ class AddPostboxCollectionTimesTest {
         assertEquals(
             setOf(StringMapEntryAdd("collection_times:signed", "no")),
             questType.answerApplied(CollectionTimesAnswer.NoSign)
+        )
+    }
+
+    @Test fun `confirming times does not change them`() {
+        val times = "Mo off; Tu-Sa 10:00; Su,PH 09:00"
+        assertEquals(
+            mapOf("collection_times" to times, "check_date:collection_times" to nowAsCheckDateString()),
+            questType.answeredTags(UnchangedCollectionTimes(times), mapOf("collection_times" to times))
         )
     }
 

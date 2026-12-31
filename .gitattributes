@@ -8,6 +8,8 @@ app/src/commonMain/composeResources/files/brewery/** text eol=lf
 app/src/commonMain/composeResources/files/cuisine/** text eol=lf
 app/src/commonMain/composeResources/files/tag_editor/** text eol=lf
 app/src/commonMain/composeResources/files/tree/** text eol=lf
+# One character per line, the position in the file is what counts.
+app/src/androidMain/assets/ocr/characters_latin.txt text eol=lf
 # Pinned converter metadata: tests read this file from the working tree (TrafficSignCatalogueTest).
 app/src/commonMain/composeResources/files/traffic_signs/VERSION text eol=lf
 githooks/** text eol=lf

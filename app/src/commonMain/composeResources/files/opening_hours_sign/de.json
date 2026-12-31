@@ -1,0 +1,76 @@
+{
+  "language": "de",
+  "days": {
+    "Mo": ["montag", "montags", "montagen"],
+    "Tu": ["dienstag", "dienstags", "dienstagen"],
+    "We": ["mittwoch", "mittwochs", "mittwochen"],
+    "Th": ["donnerstag", "donnerstags", "donnerstagen"],
+    "Fr": ["freitag", "freitags", "freitagen"],
+    "Sa": ["samstag", "samstags", "samstagen", "sonnabend", "sonnabends"],
+    "Su": ["sonntag", "sonntags", "sonntagen"],
+    "PH": ["feiertag", "feiertags", "feiertage", "feiertagen", "gesetzliche feiertage", "gesetzlichen feiertagen"]
+  },
+  "shortDays": {
+    "Mo": ["mo"], "Tu": ["di"], "We": ["mi"], "Th": ["do"], "Fr": ["fr"], "Sa": ["sa"], "Su": ["so", "sonn"], "PH": ["ft", "feiertg"]
+  },
+  "ambiguousShortDays": ["so", "do", "fr"],
+  "dayParts": {
+    "early": ["vormittag", "vormittags", "vorm", "frueh", "morgens"],
+    "late": ["nachmittag", "nachmittags", "nachm", "abend", "abends"]
+  },
+  "months": {
+    "1": ["januar", "jaenner", "jan"], "2": ["februar", "feber", "feb"], "3": ["maerz", "marz", "mrz"], "4": ["april", "apr"],
+    "5": ["mai"], "6": ["juni", "jun"], "7": ["juli", "jul"], "8": ["august", "aug"],
+    "9": ["september", "sept", "sep"], "10": ["oktober", "okt"], "11": ["november", "nov"], "12": ["dezember", "dez"]
+  },
+  "ordinals": {
+    "1": ["erster", "erste", "ersten", "erstem"], "2": ["zweiter", "zweite", "zweiten"], "3": ["dritter", "dritte", "dritten"],
+    "4": ["vierter", "vierte", "vierten"], "5": ["fuenfter", "fuenfte", "fuenften"], "-1": ["letzter", "letzte", "letzten", "letztem"]
+  },
+  "terms": {
+    "daily": ["taeglich", "taglich", "jeden tag", "alle tage", "an allen tagen", "7 tage die woche", "7 tage in der woche"],
+    "weekend": ["wochenende", "wochenenden", "wochenends", "we-tage"],
+    "workdaysAmbiguous": ["werktags", "werktag", "werktage", "werktagen", "werktaeglich", "wochentags", "wochentagen", "arbeitstags", "arbeitstagen"],
+    "schoolHoliday": ["schulferien", "ferien", "ferienzeit", "sommerferien", "winterferien", "herbstferien", "osterferien", "pfingstferien", "weihnachtsferien"],
+    "fixedDay": ["karfreitag", "ostern", "ostersonntag", "ostermontag", "pfingsten", "pfingstsonntag", "pfingstmontag", "himmelfahrt", "fronleichnam", "allerheiligen", "heiligabend", "heiliger abend", "heilig abend", "weihnachten", "weihnachtstag", "weihnachtsfeiertag", "weihnachtsfeiertage", "silvester", "sylvester", "neujahr", "neujahrstag", "rosenmontag", "faschingsdienstag", "fastnacht", "fasnacht", "aschermittwoch", "tag der arbeit", "tag der deutschen einheit"],
+    "today": ["heute", "gestern"],
+    "season": ["sommer", "sommers", "winter", "winters", "fruehling", "fruehjahr", "herbst", "sommerzeit", "winterzeit", "sommermonate", "sommermonaten", "wintermonate", "wintermonaten", "sommersaison", "wintersaison", "saison", "hauptsaison", "hochsaison", "nebensaison", "sommerhalbjahr", "winterhalbjahr", "sommeroeffnungszeiten", "winteroeffnungszeiten"],
+    "partialMonth": ["anfang", "mitte"],
+    "monthEnd": ["ende"],
+    "closed": ["geschlossen", "geschl", "geschlossene tage", "ruhetag", "ruhetage", "schliesstag", "schliesstage", "betriebsruhe", "keine sprechstunde", "kein verkauf", "zu"],
+    "closedPeriod": ["betriebsurlaub", "betriebsferien", "urlaub", "winterpause", "sommerpause", "jahresurlaub"],
+    "open": ["geoeffnet", "geoffnet", "offen", "auf"],
+    "break": ["mittagspause", "mittagsruhe", "pause"],
+    "add": ["zusaetzlich", "auch", "ausserdem", "zudem"],
+    "only": ["nur", "abweichend", "jedoch", "stattdessen"],
+    "except": ["ausser", "ausgenommen"],
+    "from": ["von", "vom", "zwischen"],
+    "since": ["ab"],
+    "until": ["bis"],
+    "and": ["und", "u", "sowie"],
+    "preposition": ["an", "am", "im", "in", "den", "der", "dem", "zum", "zur", "jeweils", "durchgehend", "jeden", "jeder", "ist", "sind"],
+    "clock": ["uhr"],
+    "noon": [],
+    "midnight": ["mitternacht"],
+    "half": ["halb"],
+    "openEnd": ["open end", "ende offen", "ende", "der letzte gast geht", "zum letzten gast", "zum letzten gaste", "schluss"],
+    "alwaysOpen": ["rund um die uhr", "tag und nacht", "durchgehend geoeffnet"],
+    "appointment": ["nach vereinbarung", "nach absprache", "vereinbarung", "absprache", "terminvereinbarung", "terminabsprache", "nach terminvereinbarung", "voranmeldung", "auf anfrage"],
+    "condition": ["bei bedarf", "bedarf", "bei schoenem wetter", "wetter", "witterung", "witterungsbedingt", "witterungsabhaengig", "wetterabhaengig", "wenn", "falls", "sofern", "bei veranstaltungen"],
+    "temporary": ["bis auf weiteres", "voruebergehend", "auf weiteres"],
+    "approximately": ["ca", "circa", "zirka", "etwa", "ungefaehr"],
+    "everyOther": ["taegig", "vierzehntaegig", "zweiwoechentlich", "alle zwei wochen", "alle 2 wochen", "alle 14 tage"],
+    "inMonth": ["im monat", "des monats"],
+    "week": ["kalenderwoche", "kalenderwochen", "kw", "gerade wochen", "geraden wochen", "ungeraden wochen"],
+    "unsupported": ["fallen", "faellt", "viertel", "dreiviertel", "vor feiertagen", "vor feiertag", "vorfeiertag", "vorfeiertagen", "vor sonn"],
+    "main": ["oeffnungszeiten", "offnungszeiten", "oeffnungszeit", "offnungszeit", "geschaeftszeiten", "ladenoeffnungszeiten", "ladenzeiten", "verkaufszeiten", "sprechzeiten", "sprechzeit", "sprechstunden", "sprechstunde", "ordinationszeiten", "ordination", "besuchszeiten", "betriebszeiten", "schalterzeiten"],
+    "department": ["restaurant", "gaststaette", "gasthaus", "gasthof", "wirtshaus", "praxis", "filiale", "laden", "geschaeft", "markt", "cafe", "bistro", "bar", "kiosk", "shop", "tankstelle", "buero", "baeckerei", "metzgerei", "fleischerei", "konditorei", "werkstatt", "waschanlage", "waschstrasse", "hofladen", "biergarten", "bibliothek", "buecherei", "museum", "hallenbad", "freibad", "sauna", "schalter", "sekretariat", "verwaltung", "verkauf", "ausstellung", "lager", "apotheke", "post", "postfiliale", "annahme", "warenannahme", "wertstoffhof", "recyclinghof"],
+    "side": ["kueche", "warme kueche", "kuechenzeit", "kuechenzeiten", "kuechenschluss", "speisen", "abholung", "abholen", "abholbox", "abholstation", "lieferung", "lieferservice", "lieferdienst", "lieferzeit", "lieferzeiten", "bringdienst", "fruehstueck", "fruehstuecksbuffet", "fruehstuecksbueffet", "brunch", "telefon", "telefonzeiten", "telefonisch", "telefonische", "erreichbar", "erreichbarkeit", "hotline", "notdienst", "bereitschaft", "bereitschaftsdienst", "notruf", "geldautomat", "bankomat", "automat", "automaten", "packstation", "kuehlschrank", "selbstbedienung", "sb-bereich", "rezeption", "check-in", "check-out", "checkin", "checkout", "einlass", "letzter einlass", "kassenschluss", "kasse", "leerung", "briefkasten", "briefkastenleerung", "schlusszeiten", "gottesdienst", "gottesdienste", "messe", "fuehrung", "fuehrungen", "happy hour", "training", "kurse", "zeiten fuer", "blutabnahme", "blutentnahme", "labor", "videoueberwachung"],
+    "otherPurpose": ["tarif", "tarifzone", "parkgebuehr", "parkgebuehren", "mindestparkgebuehr", "tagesgebuehr", "parken", "parkzeit", "parkzeiten", "parkdauer", "hoechstparkdauer", "parkschein", "parkscheinpflicht", "gebuehrenpflichtig", "gebuehrenfrei", "bewirtschaftungszeit", "anlieferung", "lieferverkehr", "ladezone", "halteverbot", "haltverbot", "durchfahrt", "ruhezeit", "ruhezeiten", "nachtruhe", "hausordnung", "abfahrt", "abfahrten", "fahrplan", "ankunft", "vorstellung", "vorstellungen", "veranstaltung", "veranstaltungen", "konzert"],
+    "lunch": ["mittagstisch", "mittagsmenue", "mittagskarte", "mittagsbuffet", "mittagessen"],
+    "unit": ["jahr", "jahre", "jahren", "monat", "monate", "tage", "tagen", "wochen", "minute", "minuten", "min", "stunde", "stunden", "std", "euro", "eur", "cent", "ct", "meter", "km", "kg", "g", "l", "ltr", "liter", "ml", "cl", "prozent", "personen", "person", "kinder", "erwachsene", "erwachsener", "stueck", "stk", "plaetze", "zimmer", "m", "cm", "grad"],
+    "phone": ["tel", "telefon", "fax", "telefax", "mobil", "handy", "whatsapp", "iban", "bic", "hrb", "ust-id"],
+    "address": ["strasse", "str", "weg", "platz", "gasse", "allee", "ring", "nr", "hausnummer", "raum", "zimmer", "etage", "stock", "og", "eg"],
+    "ignored": ["montage", "montagen", "monat", "monate", "sonne", "dienst", "dienste", "geschlossene", "geschlossenen", "schliessen", "oeffnen", "geoeffneten"]
+  }
+}

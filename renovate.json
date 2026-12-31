@@ -57,9 +57,21 @@
       "groupName": "Kotlin ecosystem"
     },
     {
+      "description": "kotlinx-datetime: standard artifacts only (not 0.6.x-compat)",
+      "matchPackageNames": ["org.jetbrains.kotlinx:kotlinx-datetime"],
+      "allowedVersions": "!/-0\\.6\\.x-compat$/"
+    },
+    {
       "description": "Keep Nucleus development builds under manual control",
       "matchPackageNames": ["/^dev\\.nucleusframework/"],
       "enabled": false
+    },
+    {
+      "description": "ONNX Runtime contains telemetry that must stay disabled: never automatically, check OnnxRuntimePrivacy and the merged manifest first",
+      "matchPackageNames": ["com.microsoft.onnxruntime:onnxruntime-android"],
+      "groupName": null,
+      "automerge": false,
+      "dependencyDashboardApproval": true
     },
     {
       "description": "False positive: ABI list in androidApp ndk.abiFilters",

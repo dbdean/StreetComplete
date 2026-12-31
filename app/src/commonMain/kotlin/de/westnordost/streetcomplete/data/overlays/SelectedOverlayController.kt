@@ -11,7 +11,7 @@ class SelectedOverlayController(
 
     private val listeners = Listeners<SelectedOverlaySource.Listener>()
 
-    /** While the setter writes prefs, ignore duplicate notifications from the prefs listener. */
+    /** While the setter writes prefs, ignore duplicate notifications from the settings listener. */
     private var suppressSettingsNotification = false
 
     init {
