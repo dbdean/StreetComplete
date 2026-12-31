@@ -1,10 +1,13 @@
 package de.westnordost.streetcomplete.ui.common
 
 import android.app.Application
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -12,6 +15,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.intl.Locale
+import de.westnordost.streetcomplete.util.locale.TimeFormatElements
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,5 +82,29 @@ class WheelPickerInteractionTest {
         }
         compose.waitForIdle()
         assertEquals(1, state.selectedItemIndex)
+    }
+
+    @Test fun `time picker displays and updates both hours and minutes`() {
+        lateinit var state: TimePickerState
+        compose.setContent {
+            MaterialTheme {
+                state = rememberTimePickerState(
+                    initialHour = 9,
+                    initialMinutes = 0,
+                    is12Hour = false,
+                )
+                TimePicker(
+                    state = state,
+                    timeFormatElements = TimeFormatElements.of(Locale("de")),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(":").assertIsDisplayed()
+        compose.onNodeWithText("15").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals(9, state.hour)
+        assertEquals(15, state.minute)
     }
 }

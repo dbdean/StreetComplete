@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -125,6 +124,7 @@ fun <T> WheelPicker(
     // fadingEdges uses CompositingStrategy.Offscreen; on desktop that breaks pointer input on the
     // scrollable LazyColumn when applied on the same modifier chain.
     Box(
+        propagateMinConstraints = true,
         modifier = modifier
             .height(selectedItemHeight * visibleItemsCount)
             .fadingEdges(
@@ -136,7 +136,6 @@ fun <T> WheelPicker(
     ) {
         LazyColumn(
             modifier = Modifier
-                .fillMaxWidth()
                 .focusRequester(focusRequester)
                 .focusable()
                 .onPreviewKeyEvent { event ->
